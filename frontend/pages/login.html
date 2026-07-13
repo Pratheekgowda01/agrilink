@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--gradient); min-height: 100vh; display: flex; align-items: center; }
+    .auth-card {
+      background: white;
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 440px;
+      margin: auto;
+    }
+    .auth-logo { font-size: 2.5rem; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; color: var(--text-muted); font-size: 0.85rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .password-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--text-muted); background: none; border: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="auth-card fade-in-up">
+    <div class="text-center mb-4">
+      <div class="auth-logo">🌱 AgriLink</div>
+      <p class="text-muted mt-1">Welcome back! Sign in to continue</p>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <form id="loginForm">
+      <div class="mb-3">
+        <label class="form-label-agri">Email Address</label>
+        <input type="email" id="email" class="form-control-agri" placeholder="you@example.com" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label-agri">Password</label>
+        <div class="position-relative">
+          <input type="password" id="password" class="form-control-agri" placeholder="Enter your password" required style="padding-right:45px">
+          <button type="button" class="password-toggle" onclick="togglePassword()">
+            <i class="fas fa-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <label class="d-flex align-items-center gap-2" style="cursor:pointer;font-size:0.9rem">
+          <input type="checkbox" id="rememberMe"> Remember me
+        </label>
+        <a href="#" onclick="showForgotPassword()" style="color:var(--primary);font-size:0.9rem;font-weight:600">Forgot Password?</a>
+      </div>
+      <button type="submit" class="btn-primary-green w-100 justify-content-center" id="loginBtn">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+      </button>
+    </form>
+
+    <!-- Forgot Password Form -->
+    <div id="forgotForm" style="display:none">
+      <h6 class="fw-bold mb-3">Reset Password</h6>
+      <div class="mb-3">
+        <label class="form-label-agri">Email Address</label>
+        <input type="email" id="forgotEmail" class="form-control-agri" placeholder="your@email.com">
+      </div>
+      <button onclick="sendOtp()" class="btn-primary-green w-100 justify-content-center mb-2">
+        <i class="fas fa-paper-plane"></i> Send OTP
+      </button>
+      <div id="otpSection" style="display:none">
+        <div class="mb-3 mt-3">
+          <label class="form-label-agri">Enter OTP</label>
+          <input type="text" id="otpInput" class="form-control-agri" placeholder="6-digit OTP" maxlength="6">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-agri">New Password</label>
+          <input type="password" id="newPassword" class="form-control-agri" placeholder="New password">
+        </div>
+        <button onclick="resetPassword()" class="btn-primary-green w-100 justify-content-center">
+          <i class="fas fa-lock"></i> Reset Password
+        </button>
+      </div>
+      <button onclick="showLoginForm()" class="btn-outline-green w-100 justify-content-center mt-2">
+        ← Back to Login
+      </button>
+    </div>
+
+    <div class="divider">or</div>
+
+    <div class="text-center">
+      <p class="text-muted mb-0">Don't have an account?
+        <a href="register.html" style="color:var(--primary);font-weight:700">Register here</a>
+      </p>
+    </div>
+
+    <!-- Demo Credentials -->
+    <div class="mt-3 p-3 rounded-3" style="background:var(--soft-gray);font-size:0.8rem">
+      <strong>Demo Credentials:</strong><br>
+      Admin: admin@agrilink.com | Farmer@1234<br>
+      Farmer: rajesh@farmer.com | Farmer@1234<br>
+      Buyer: amit@buyer.com | Farmer@1234
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  // Redirect if already logged in
+  if (isLoggedIn()) redirectToDashboard();
+
+  function redirectToDashboard() {
+    const role = getRole();
+    if (role === 'ADMIN') window.location.href = 'admin-dashboard.html';
+    else if (role === 'FARMER') window.location.href = 'farmer-dashboard.html';
+    else window.location.href = 'buyer-dashboard.html';
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    btn.innerHTML = '<span class="spinner-agri" style="width:20px;height:20px;border-width:2px"></span> Signing in...';
+    btn.disabled = true;
+
+    const data = await apiCall('/auth/login', 'POST', {
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value
+    });
+
+    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+    btn.disabled = false;
+
+    if (data && data.success) {
+      saveAuth(data.data);
+      showToast('Login successful! Redirecting...');
+      setTimeout(redirectToDashboard, 1000);
+    } else {
+      document.getElementById('alertBox').innerHTML =
+        `<div class="alert-agri alert-error-agri mb-3">${data?.message || 'Login failed'}</div>`;
+    }
+  });
+
+  function togglePassword() {
+    const input = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'fas fa-eye-slash';
+    } else {
+      input.type = 'password';
+      icon.className = 'fas fa-eye';
+    }
+  }
+
+  function showForgotPassword() {
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('forgotForm').style.display = 'block';
+  }
+
+  function showLoginForm() {
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('forgotForm').style.display = 'none';
+  }
+
+  async function sendOtp() {
+    const email = document.getElementById('forgotEmail').value;
+    if (!email) { showToast('Enter your email', 'warning'); return; }
+    const data = await apiCall('/auth/forgot-password', 'POST', { email });
+    if (data && data.success) {
+      document.getElementById('otpSection').style.display = 'block';
+      showToast('OTP sent to your email!');
+    } else {
+      showToast(data?.message || 'Failed to send OTP', 'error');
+    }
+  }
+
+  async function resetPassword() {
+    const email = document.getElementById('forgotEmail').value;
+    const otp = document.getElementById('otpInput').value;
+    const newPassword = document.getElementById('newPassword').value;
+    const data = await apiCall('/auth/reset-password', 'POST', { email, otp, newPassword });
+    if (data && data.success) {
+      showToast('Password reset successful!');
+      showLoginForm();
+    } else {
+      showToast(data?.message || 'Reset failed', 'error');
+    }
+  }
+</script>
+</body>
+</html>

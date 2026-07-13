@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--soft-gray); }
+    .product-img-main { width:100%; height:380px; object-fit:cover; border-radius:16px; border:2px solid var(--border); }
+    .product-img-placeholder { width:100%; height:380px; background:var(--gradient-light); border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:8rem; border:2px solid var(--border); }
+    .qty-control { display:flex; align-items:center; border:2px solid var(--border); border-radius:10px; overflow:hidden; width:fit-content; }
+    .qty-btn { border:none; background:var(--soft-gray); padding:0.5rem 1rem; font-size:1.2rem; cursor:pointer; font-weight:700; color:var(--primary); transition:var(--transition); }
+    .qty-btn:hover { background:var(--primary); color:white; }
+    .qty-input { width:55px; text-align:center; border:none; outline:none; font-weight:700; font-size:1rem; padding:0.5rem 0; }
+    .feature-pill { background:rgba(26,107,60,0.08); color:var(--primary); padding:0.3rem 0.8rem; border-radius:50px; font-size:0.8rem; font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+    .review-card { background:white; border-radius:12px; padding:1rem; border:1px solid var(--border); margin-bottom:0.8rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><span class="logo-icon">🌱</span> AgriLink</a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav mx-auto gap-1">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link active" href="marketplace.html">Marketplace</a></li>
+        <li class="nav-item"><a class="nav-link" href="analytics.html">Analytics</a></li>
+      </ul>
+      <div class="d-flex gap-2" id="navActions">
+        <a href="login.html" class="btn-outline-green">Login</a>
+        <a href="register.html" class="btn-primary-green">Get Started</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="index.html" style="color:var(--primary)">Home</a></li>
+      <li class="breadcrumb-item"><a href="marketplace.html" style="color:var(--primary)">Marketplace</a></li>
+      <li class="breadcrumb-item active" id="breadcrumbName">Product</li>
+    </ol>
+  </nav>
+
+  <div id="productContent">
+    <!-- Shimmer loading -->
+    <div class="row g-4">
+      <div class="col-md-5"><div class="shimmer" style="height:380px;border-radius:16px"></div></div>
+      <div class="col-md-7">
+        <div class="shimmer mb-3" style="height:32px;width:60%"></div>
+        <div class="shimmer mb-2" style="height:20px;width:40%"></div>
+        <div class="shimmer mb-4" style="height:80px"></div>
+        <div class="shimmer mb-3" style="height:50px;width:200px"></div>
+        <div class="shimmer" style="height:48px;width:250px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  const productId = new URLSearchParams(window.location.search).get('id');
+  if (!productId) window.location.href = 'marketplace.html';
+
+  function resolveImg(images, name) {
+    if (images && images.length > 0) {
+      const url = images[0].imageUrl;
+      if (url && url.startsWith('/uploads/')) return `http://localhost:8080${url}`;
+      if (url && url.startsWith('http')) return url;
+    }
+    return '';
+  }
+
+  async function loadProduct() {
+    const data = await apiCall(`/products/${productId}`);
+    if (!data || !data.success) { window.location.href = 'marketplace.html'; return; }
+
+    const p = data.data;
+    document.title = `${p.name} - AgriLink`;
+    document.getElementById('breadcrumbName').textContent = p.name;
+
+    const imgUrl = resolveImg(p.images, p.name);
+    const emoji = getCategoryEmoji(p.category);
+    const stars = '★'.repeat(Math.round(p.averageRating || 0)) + '☆'.repeat(5 - Math.round(p.averageRating || 0));
+    const inStock = p.availableQuantity > 0;
+    const categoryLabel = p.category === 'ORGANIC' ? 'Leafy' : p.category;
+
+    document.getElementById('productContent').innerHTML = `
+      <div class="row g-4 fade-in-up">
+        <!-- Image -->
+        <div class="col-md-5">
+          ${imgUrl
+            ? `<img src="${imgUrl}" alt="${p.name}" class="product-img-main"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+            : ''}
+          <div class="product-img-placeholder" ${imgUrl ? 'style="display:none"' : ''}>${emoji}</div>
+
+          <!-- Feature pills -->
+          <div class="d-flex gap-2 flex-wrap mt-3">
+            <span class="feature-pill">🌿 Farm Fresh</span>
+            <span class="feature-pill">🚚 Free Delivery</span>
+            <span class="feature-pill">🔒 Secure Payment</span>
+            <span class="feature-pill">✅ OTP Verified</span>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div class="col-md-7">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge-category">${categoryLabel}</span>
+            <span style="font-size:0.8rem;color:${inStock ? 'var(--primary)' : '#f44336'};font-weight:600">
+              ${inStock ? `✓ In Stock (${p.availableQuantity} ${p.unitOfMeasure} available)` : '✗ Out of Stock'}
+            </span>
+          </div>
+
+          <h2 class="fw-bold mb-2">${p.name}</h2>
+
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="stars" style="font-size:1rem">${stars}</div>
+            <span style="color:var(--text-muted);font-size:0.9rem">${(p.averageRating || 0).toFixed(1)} (${p.totalReviews || 0} reviews)</span>
+          </div>
+
+          <div class="mb-4">
+            <span style="font-size:2.5rem;font-weight:800;color:var(--primary)">₹${p.price}</span>
+            <span class="text-muted" style="font-size:1rem"> / ${p.unitOfMeasure}</span>
+          </div>
+
+          <p class="text-muted mb-4" style="line-height:1.7">${p.description || 'Fresh quality product directly from the farm.'}</p>
+
+          <!-- Farmer info -->
+          <div class="p-3 rounded-3 mb-4" style="background:var(--soft-gray);border:1px solid var(--border)">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:44px;height:44px;background:var(--gradient);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.1rem">
+                ${(p.farmer?.user?.fullName || 'F').charAt(0)}
+              </div>
+              <div>
+                <div class="fw-bold">${p.farmer?.farmName || 'AgriLink Farm'}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted)">
+                  <i class="fas fa-map-marker-alt me-1"></i>${p.farmer?.location || 'India'}
+                </div>
+              </div>
+              <span style="margin-left:auto;background:rgba(26,107,60,0.1);color:var(--primary);padding:0.2rem 0.7rem;border-radius:50px;font-size:0.75rem;font-weight:600">✓ Verified</span>
+            </div>
+          </div>
+
+          <!-- Quantity selector -->
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="fw-bold">Quantity:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(-1)">−</button>
+              <input type="number" id="qtyInput" value="1" min="1" max="${p.availableQuantity}" class="qty-input">
+              <button class="qty-btn" onclick="changeQty(1)">+</button>
+            </div>
+            <span style="font-size:0.85rem;color:var(--text-muted)">${p.unitOfMeasure}</span>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="d-flex gap-3 flex-wrap">
+            <button class="btn-primary-green" style="padding:0.8rem 2rem;font-size:1rem"
+              onclick="addToCartFromDetail(${p.id})" ${!inStock ? 'disabled style="opacity:0.5"' : ''}>
+              <i class="fas fa-cart-plus me-2"></i>Add to Cart
+            </button>
+            <button class="btn-outline-green" style="padding:0.8rem 1.5rem"
+              onclick="buyNow(${p.id})" ${!inStock ? 'disabled style="opacity:0.5"' : ''}>
+              <i class="fas fa-bolt me-2"></i>Buy Now
+            </button>
+            <button class="btn-outline-green" style="padding:0.8rem 1rem" onclick="toggleWishlist(${p.id},this)" title="Add to Wishlist">
+              ❤️
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description & Reviews tabs -->
+      <div class="mt-5">
+        <ul class="nav nav-tabs" id="productTabs">
+          <li class="nav-item">
+            <button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#descTab">Description</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#reviewsTab">
+              Reviews <span class="badge bg-secondary ms-1">${p.totalReviews || 0}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#shippingTab">Shipping</button>
+          </li>
+        </ul>
+        <div class="tab-content p-4 bg-white rounded-bottom-3 border border-top-0">
+          <div class="tab-pane fade show active" id="descTab">
+            <p style="line-height:1.8;color:var(--text-muted)">${p.description || 'No description available.'}</p>
+            <div class="row g-3 mt-2">
+              <div class="col-md-6">
+                <table class="table table-sm">
+                  <tr><td class="text-muted">Category</td><td><strong>${categoryLabel}</strong></td></tr>
+                  <tr><td class="text-muted">Unit</td><td><strong>${p.unitOfMeasure}</strong></td></tr>
+                  <tr><td class="text-muted">Price</td><td><strong style="color:var(--primary)">₹${p.price}/${p.unitOfMeasure}</strong></td></tr>
+                  <tr><td class="text-muted">Stock</td><td><strong>${p.availableQuantity} ${p.unitOfMeasure}</strong></td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade" id="reviewsTab">
+            <div id="reviewsList">
+              <div class="text-center py-3 text-muted">
+                <div class="spinner-agri mx-auto mb-2"></div>
+                <p>Loading reviews...</p>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade" id="shippingTab">
+            <div class="row g-3">
+              <div class="col-md-4 text-center">
+                <div style="font-size:2.5rem">🚚</div>
+                <h6 class="fw-bold mt-2">Free Delivery</h6>
+                <p class="text-muted small">Free delivery on all orders. Delivered within 2-5 business days.</p>
+              </div>
+              <div class="col-md-4 text-center">
+                <div style="font-size:2.5rem">🔐</div>
+                <h6 class="fw-bold mt-2">OTP Verification</h6>
+                <p class="text-muted small">Delivery confirmed only after you share the OTP with the delivery agent.</p>
+              </div>
+              <div class="col-md-4 text-center">
+                <div style="font-size:2.5rem">↩️</div>
+                <h6 class="fw-bold mt-2">Easy Returns</h6>
+                <p class="text-muted small">Not satisfied? Contact us within 24 hours of delivery for a refund.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function changeQty(delta) {
+    const input = document.getElementById('qtyInput');
+    if (!input) return;
+    let val = parseInt(input.value) + delta;
+    const max = parseInt(input.max) || 999;
+    if (val < 1) val = 1;
+    if (val > max) { val = max; showToast(`Max available: ${max}`, 'warning'); }
+    input.value = val;
+  }
+
+  async function addToCartFromDetail(pid) {
+    const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+    await addToCart(pid, qty);
+  }
+
+  async function buyNow(pid) {
+    const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+    if (!isLoggedIn()) { window.location.href = 'login.html'; return; }
+    await addToCart(pid, qty);
+    window.location.href = 'buyer-dashboard.html';
+  }
+
+  // ===== REVIEWS =====
+  async function loadReviews() {
+    const data = await apiCall(`/reviews/product/${productId}?page=0&size=20`);
+    const container = document.getElementById('reviewsList');
+    if (!container) return;
+
+    // Write-a-review form (only for logged-in buyers)
+    let writeFormHtml = '';
+    if (isLoggedIn() && getUser()?.role === 'BUYER') {
+      writeFormHtml = `
+        <div id="writeReviewSection" class="mb-4 p-4 rounded-3" style="background:var(--soft-gray);border:1px solid var(--border)">
+          <h6 class="fw-bold mb-3" style="color:var(--primary)">✍️ Write a Review</h6>
+          <div class="mb-3">
+            <label class="form-label fw-bold" style="font-size:0.9rem">Your Rating</label>
+            <div id="starSelector" class="d-flex gap-1" style="font-size:2rem;cursor:pointer">
+              ${[1,2,3,4,5].map(i => `<span class="star-btn" data-val="${i}" onclick="setRating(${i})" style="color:#ddd;transition:color 0.15s">★</span>`).join('')}
+            </div>
+            <input type="hidden" id="selectedRating" value="0">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold" style="font-size:0.9rem">Comment (optional)</label>
+            <textarea id="reviewComment" class="form-control" rows="3" placeholder="Share your experience with this product..." style="border-radius:10px;border:1px solid var(--border);resize:none"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold" style="font-size:0.9rem">Select Delivered Order</label>
+            <select id="reviewOrderSelect" class="form-select" style="border-radius:10px;border:1px solid var(--border)">
+              <option value="">Loading your delivered orders...</option>
+            </select>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">You can only review products from delivered orders.</div>
+          </div>
+          <button class="btn-primary-green" onclick="submitReview(${productId})" style="padding:0.6rem 1.5rem">
+            <i class="fas fa-paper-plane me-2"></i>Submit Review
+          </button>
+        </div>`;
+      // Load delivered orders for this product in background
+      loadDeliveredOrdersForProduct(productId);
+    }
+
+    if (!data || !data.success || data.data.content.length === 0) {
+      container.innerHTML = writeFormHtml + `
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-star fa-2x mb-2" style="color:#ffc107"></i>
+          <p>No reviews yet. Be the first to review!</p>
+        </div>`;
+      return;
+    }
+
+    const reviews = data.data.content;
+    const avgRating = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+    const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+    container.innerHTML = writeFormHtml + `
+      <div class="d-flex align-items-center gap-3 mb-4 p-3 rounded-3" style="background:var(--soft-gray)">
+        <div class="text-center">
+          <div style="font-size:3rem;font-weight:800;color:var(--primary);line-height:1">${avgRating.toFixed(1)}</div>
+          <div style="color:#ffc107;font-size:1.2rem">${stars(Math.round(avgRating))}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted)">${reviews.length} review${reviews.length !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="flex-grow-1">
+          ${[5,4,3,2,1].map(n => {
+            const count = reviews.filter(r => r.rating === n).length;
+            const pct = Math.round((count / reviews.length) * 100);
+            return `<div class="d-flex align-items-center gap-2 mb-1">
+              <span style="font-size:0.8rem;width:12px">${n}</span>
+              <span style="color:#ffc107;font-size:0.8rem">★</span>
+              <div style="flex:1;height:8px;background:#eee;border-radius:4px;overflow:hidden">
+                <div style="width:${pct}%;height:100%;background:#ffc107;border-radius:4px"></div>
+              </div>
+              <span style="font-size:0.75rem;color:var(--text-muted);width:24px">${count}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      ${reviews.map(r => `
+        <div class="review-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:36px;height:36px;background:var(--gradient);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.9rem">
+                ${(r.buyer?.user?.fullName || 'U').charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div class="fw-bold" style="font-size:0.9rem">${r.buyer?.user?.fullName || 'Buyer'}</div>
+                <div style="color:#ffc107;font-size:0.9rem">${stars(r.rating)}</div>
+              </div>
+            </div>
+            <span style="font-size:0.75rem;color:var(--text-muted)">${formatDate(r.createdAt)}</span>
+          </div>
+          ${r.comment ? `<p style="font-size:0.9rem;color:var(--text-muted);margin:0;line-height:1.6">${r.comment}</p>` : ''}
+        </div>`).join('')}`;
+  }
+
+  async function loadDeliveredOrdersForProduct(pid) {
+    const data = await apiCall('/orders/history?page=0&size=50');
+    const select = document.getElementById('reviewOrderSelect');
+    if (!select) return;
+
+    if (!data || !data.success) {
+      select.innerHTML = '<option value="">Could not load orders</option>';
+      return;
+    }
+
+    // Filter: delivered orders that contain this product
+    const eligible = (data.data.content || []).filter(o =>
+      o.status === 'DELIVERED' &&
+      (o.orderItems || []).some(item => String(item.product?.id || item.productId) === String(pid))
+    );
+
+    if (eligible.length === 0) {
+      select.innerHTML = '<option value="">No delivered orders for this product</option>';
+      return;
+    }
+
+    select.innerHTML = '<option value="">-- Select an order --</option>' +
+      eligible.map(o => `<option value="${o.id}">#${o.orderNumber} — ${formatDate(o.createdAt)}</option>`).join('');
+  }
+
+  let selectedRating = 0;
+  function setRating(val) {
+    selectedRating = val;
+    document.getElementById('selectedRating').value = val;
+    document.querySelectorAll('.star-btn').forEach(s => {
+      s.style.color = parseInt(s.dataset.val) <= val ? '#ffc107' : '#ddd';
+    });
+  }
+
+  async function submitReview(pid) {
+    const rating = selectedRating;
+    const comment = document.getElementById('reviewComment')?.value?.trim() || '';
+    const orderId = document.getElementById('reviewOrderSelect')?.value;
+
+    if (!rating || rating < 1) { showToast('Please select a star rating', 'warning'); return; }
+    if (!orderId) { showToast('Please select the delivered order', 'warning'); return; }
+    if (!isLoggedIn()) { window.location.href = 'login.html'; return; }
+
+    const data = await apiCall('/reviews/add', 'POST', {
+      productId: pid,
+      orderId: orderId,
+      rating: rating,
+      comment: comment
+    });
+
+    if (data && data.success) {
+      showToast('Review submitted successfully!', 'success');
+      selectedRating = 0;
+      loadReviews(); // reload reviews section
+    } else {
+      showToast(data?.message || 'Failed to submit review', 'error');
+    }
+  }
+
+  // Load reviews when Reviews tab is clicked.
+  // Use event delegation on document because the tab button is injected
+  // dynamically by loadProduct() — it doesn't exist at DOMContentLoaded time.
+  document.addEventListener('shown.bs.tab', (e) => {
+    if (e.target?.getAttribute('data-bs-target') === '#reviewsTab') {
+      loadReviews();
+    }
+  });
+
+  loadProduct();
+</script>
+</body>
+</html>

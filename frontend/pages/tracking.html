@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--soft-gray); }
+    .track-card { background: white; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 20px var(--shadow); }
+    .progress-track { display: flex; justify-content: space-between; position: relative; padding: 0 1rem; margin: 2rem 0; }
+    .progress-track::before { content:''; position:absolute; top:22px; left:10%; right:10%; height:4px; background:var(--border); z-index:0; border-radius:2px; }
+    .progress-fill { position:absolute; top:22px; left:10%; height:4px; background:var(--gradient); z-index:1; border-radius:2px; transition:width 1s ease; }
+    .track-step { display:flex; flex-direction:column; align-items:center; gap:8px; z-index:2; flex:1; }
+    .track-dot { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.2rem; border:3px solid var(--border); background:white; transition:all 0.5s ease; }
+    .track-dot.done { background:var(--primary); border-color:var(--primary); color:white; box-shadow:0 0 0 4px rgba(26,107,60,0.2); }
+    .track-dot.active { background:var(--accent); border-color:var(--accent); color:white; animation:trackPulse 1.5s infinite; }
+    .track-dot.cancelled { background:#f44336; border-color:#f44336; color:white; }
+    .track-label { font-size:0.75rem; font-weight:700; color:var(--text-muted); text-align:center; }
+    .track-label.done { color:var(--primary); }
+    .track-label.active { color:var(--accent); }
+    .track-time { font-size:0.65rem; color:var(--text-muted); text-align:center; }
+    @keyframes trackPulse { 0%,100%{box-shadow:0 0 0 4px rgba(76,175,80,0.3)} 50%{box-shadow:0 0 0 10px rgba(76,175,80,0)} }
+    .timeline-entry { display:flex; gap:16px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .timeline-entry:last-child { border-bottom:none; }
+    .timeline-icon { width:36px; height:36px; border-radius:50%; background:var(--gradient-light); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; border:2px solid var(--border); }
+    .timeline-icon.active { background:var(--gradient); color:white; border-color:var(--primary); }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><span class="logo-icon">🌱</span> AgriLink</a>
+    <div class="d-flex gap-2">
+      <a href="orders.html" class="btn-outline-green">← My Orders</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4" style="max-width:750px">
+
+  <!-- Search bar -->
+  <div class="track-card p-4 mb-4">
+    <h5 class="fw-bold mb-3" style="color:var(--primary)">
+      <i class="fas fa-map-marker-alt me-2"></i>Track Your Order
+    </h5>
+    <div class="d-flex gap-2">
+      <input type="number" id="orderIdInput" class="form-control-agri flex-grow-1"
+        placeholder="Enter Order ID (e.g. 5)">
+      <button class="btn-primary-green" onclick="trackOrder()" style="padding:0.7rem 1.5rem">
+        <i class="fas fa-search me-1"></i>Track
+      </button>
+    </div>
+  </div>
+
+  <div id="trackingResult"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  // Auto-load from URL param
+  const urlParams = new URLSearchParams(window.location.search);
+  const orderId = urlParams.get('orderId');
+  if (orderId) {
+    document.getElementById('orderIdInput').value = orderId;
+    trackOrder();
+  }
+
+  async function trackOrder() {
+    const id = document.getElementById('orderIdInput').value.trim();
+    if (!id) { showToast('Enter an order ID', 'warning'); return; }
+
+    const container = document.getElementById('trackingResult');
+    container.innerHTML = `<div class="text-center py-4"><div class="spinner-agri mx-auto mb-2"></div><p class="text-muted">Fetching tracking info...</p></div>`;
+
+    const data = await apiCall(`/orders/${id}/track`);
+    if (!data || !data.success || data.data.length === 0) {
+      container.innerHTML = `
+        <div class="track-card p-4 text-center">
+          <div style="font-size:3rem">🔍</div>
+          <h5 class="mt-3 text-muted">Order not found</h5>
+          <p class="text-muted">Check the order ID and try again.</p>
+        </div>`;
+      return;
+    }
+
+    const tracking = data.data;
+    const latest = tracking[tracking.length - 1];
+    const statusOrder = ['PENDING','ACCEPTED','IN_TRANSIT','DELIVERED','CANCELLED'];
+    const currentIdx = statusOrder.indexOf(latest.status);
+    const isCancelled = latest.status === 'CANCELLED';
+
+    const steps = [
+      { key:'PENDING',    label:'Order Placed',  icon:'📋' },
+      { key:'ACCEPTED',   label:'Accepted',      icon:'✅' },
+      { key:'IN_TRANSIT', label:'Out for Delivery', icon:'🚚' },
+      { key:'DELIVERED',  label:'Delivered',     icon:'🏠' }
+    ];
+
+    // Calculate progress bar width
+    const progressPct = isCancelled ? 0 : Math.min(100, (currentIdx / (steps.length - 1)) * 100);
+
+    const statusIcons = {
+      PENDING:'📋', ACCEPTED:'✅', IN_TRANSIT:'🚚', DELIVERED:'🏠', CANCELLED:'❌'
+    };
+
+    container.innerHTML = `
+      <div class="track-card p-4 mb-4 fade-in-up">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <h6 class="fw-bold mb-1">Order #${id}</h6>
+            <div>${getStatusBadge(latest.status)}</div>
+          </div>
+          <div class="text-end">
+            <div style="font-size:0.8rem;color:var(--text-muted)">Last Updated</div>
+            <div style="font-size:0.85rem;font-weight:600">${formatDateTime(latest.createdAt)}</div>
+          </div>
+        </div>
+
+        ${isCancelled
+          ? `<div class="text-center py-3" style="background:#fce4ec;border-radius:12px">
+               <div style="font-size:2.5rem">❌</div>
+               <div class="fw-bold text-danger mt-1">Order Cancelled</div>
+               <div class="text-muted" style="font-size:0.85rem">${latest.description || ''}</div>
+             </div>`
+          : `<div class="progress-track">
+               <div class="progress-fill" style="width:${progressPct}%"></div>
+               ${steps.map((s, i) => {
+                 const stepIdx = statusOrder.indexOf(s.key);
+                 const isDone = currentIdx > stepIdx;
+                 const isActive = currentIdx === stepIdx;
+                 const entry = tracking.find(t => t.status === s.key);
+                 return `
+                   <div class="track-step">
+                     <div class="track-dot ${isDone ? 'done' : isActive ? 'active' : ''}">
+                       ${isDone ? '✓' : s.icon}
+                     </div>
+                     <div class="track-label ${isDone ? 'done' : isActive ? 'active' : ''}">${s.label}</div>
+                     <div class="track-time">${entry ? formatDate(entry.createdAt) : ''}</div>
+                   </div>`;
+               }).join('')}
+             </div>`}
+      </div>
+
+      <div class="track-card p-4 fade-in-up">
+        <h6 class="fw-bold mb-3" style="color:var(--primary)">
+          <i class="fas fa-history me-2"></i>Tracking History
+        </h6>
+        ${tracking.slice().reverse().map((t, i) => `
+          <div class="timeline-entry">
+            <div class="timeline-icon ${i === 0 ? 'active' : ''}">
+              ${statusIcons[t.status] || '📦'}
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-bold" style="font-size:0.9rem">${t.status.replace('_', ' ')}</div>
+              <div class="text-muted" style="font-size:0.8rem">${t.description || 'Status updated'}</div>
+              ${t.location ? `<div style="font-size:0.75rem;color:var(--primary)"><i class="fas fa-map-marker-alt me-1"></i>${t.location}</div>` : ''}
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap">
+              ${formatDateTime(t.createdAt)}
+            </div>
+          </div>`).join('')}
+      </div>`;
+  }
+</script>
+</body>
+</html>

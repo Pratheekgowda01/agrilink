@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buyer Dashboard - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span style="font-size:2rem">🌱</span>
+    <div>
+      <div class="brand-text">AgriLink</div>
+      <div class="brand-sub">Buyer Portal</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-title">Shopping</div>
+    <a href="#" class="sidebar-link active" onclick="showSection('dashboard');return false;">
+      <span class="icon"><i class="fas fa-home"></i></span> Dashboard
+    </a>
+    <a href="marketplace.html" class="sidebar-link">
+      <span class="icon"><i class="fas fa-store"></i></span> Marketplace
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('cart');return false;">
+      <span class="icon"><i class="fas fa-shopping-cart"></i></span> My Cart
+      <span class="badge-count" id="cartBadge">0</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('wishlist');return false;">
+      <span class="icon"><i class="fas fa-heart"></i></span> Wishlist
+    </a>
+    <div class="sidebar-section-title">Orders</div>
+    <a href="#" class="sidebar-link" onclick="showSection('orders');return false;">
+      <span class="icon"><i class="fas fa-box"></i></span> My Orders
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('tracking');return false;">
+      <span class="icon"><i class="fas fa-map-marker-alt"></i></span> Track Order
+    </a>
+    <div class="sidebar-section-title">Account</div>
+    <a href="profile.html" class="sidebar-link">
+      <span class="icon"><i class="fas fa-user"></i></span> Profile
+    </a>
+    <a href="#" class="sidebar-link" onclick="logout()" style="color:rgba(255,100,100,0.9)">
+      <span class="icon"><i class="fas fa-sign-out-alt"></i></span> Logout
+    </a>
+  </nav>
+</aside>
+
+<main class="dashboard-main">
+  <div class="dashboard-header">
+    <div class="d-flex align-items-center gap-3">
+      <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <h4 id="pageTitle">Dashboard</h4>
+    </div>
+    <div class="header-actions">
+      <span style="font-size:1.2rem;cursor:pointer" onclick="showSection('cart')" title="My Cart">🛒</span>
+      <span style="font-size:1.2rem;cursor:pointer">🔔</span>
+      <div class="header-avatar" id="userAvatar">B</div>
+      <span id="userName" style="font-weight:600;font-size:0.9rem"></span>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+
+    <!-- DASHBOARD -->
+    <div id="section-dashboard">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-1">
+            <div class="stat-icon" style="background:rgba(26,107,60,0.1)">📦</div>
+            <div class="stat-value" id="totalOrders">0</div>
+            <div class="stat-label">Total Orders</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-2">
+            <div class="stat-icon" style="background:rgba(33,150,243,0.1)">💰</div>
+            <div class="stat-value" id="totalSpent">₹0</div>
+            <div class="stat-label">Total Spent</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-3" onclick="showSection('cart')" style="cursor:pointer">
+            <div class="stat-icon" style="background:rgba(76,175,80,0.1)">🛒</div>
+            <div class="stat-value" id="cartCount">0</div>
+            <div class="stat-label">Cart Items <small style="color:var(--primary)">(click to view)</small></div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-4" onclick="showSection('wishlist')" style="cursor:pointer">
+            <div class="stat-icon" style="background:rgba(255,152,0,0.1)">❤️</div>
+            <div class="stat-value" id="wishlistCount">0</div>
+            <div class="stat-label">Wishlist Items <small style="color:var(--primary)">(click to view)</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="row g-3 mb-4">
+        <div class="col-12">
+          <div class="chart-card d-flex gap-3 flex-wrap align-items-center p-3">
+            <span class="fw-bold" style="color:var(--primary)">Quick Actions:</span>
+            <button class="btn-primary-green" onclick="showSection('cart')" style="padding:0.5rem 1.2rem">
+              🛒 View Cart
+            </button>
+            <button class="btn-outline-green" onclick="showSection('orders')" style="padding:0.5rem 1.2rem">
+              📦 My Orders
+            </button>
+            <a href="marketplace.html" class="btn-outline-green" style="padding:0.5rem 1.2rem">
+              🌾 Shop More
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="chart-card mb-4">
+        <div class="chart-title">Recent Orders</div>
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Order #</th><th>Items</th><th>Amount</th><th>Status</th><th>Payment</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="recentOrdersTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CART -->
+    <div id="section-cart" style="display:none">
+      <h5 class="fw-bold mb-4">My Cart</h5>
+      <div id="cartContent">
+        <div class="text-center py-5 text-muted">Loading cart...</div>
+      </div>
+    </div>
+
+    <!-- WISHLIST -->
+    <div id="section-wishlist" style="display:none">
+      <h5 class="fw-bold mb-4">My Wishlist</h5>
+      <div class="row g-3" id="wishlistContent">
+        <div class="col-12 text-center py-5 text-muted">Loading wishlist...</div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="section-orders" style="display:none">
+      <h5 class="fw-bold mb-4">My Orders</h5>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Order #</th><th>Farmer</th><th>Amount</th><th>Status</th><th>Payment</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="ordersTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRACKING -->
+    <div id="section-tracking" style="display:none">
+      <h5 class="fw-bold mb-4">Track Order</h5>
+      <div class="chart-card" style="max-width:600px">
+        <div class="mb-3">
+          <label class="form-label-agri">Enter Order ID</label>
+          <div class="d-flex gap-2">
+            <input type="number" id="trackOrderId" class="form-control-agri" placeholder="Order ID">
+            <button class="btn-primary-green" onclick="trackOrder()">Track</button>
+          </div>
+        </div>
+        <div id="trackingResult"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="section-profile" style="display:none">
+      <div class="chart-card" style="max-width:600px">
+        <div class="chart-title">My Profile</div>
+        <div id="profileContent">
+          <div class="text-center py-4 text-muted">Loading profile...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- OTP Modal -->
+<div class="modal fade" id="otpModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0" style="background:var(--gradient);color:white;border-radius:16px 16px 0 0">
+        <h6 class="modal-title fw-bold">Delivery OTP Verification</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted small">Enter the 6-digit OTP sent to your email to confirm delivery.</p>
+        <input type="text" id="deliveryOtp" class="form-control-agri text-center" maxlength="6" placeholder="000000" style="font-size:1.5rem;letter-spacing:8px">
+        <input type="hidden" id="otpOrderId">
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn-primary-green w-100 justify-content-center" onclick="submitDeliveryOtp()">
+          <i class="fas fa-check"></i> Confirm Delivery
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script>
+  requireAuth('BUYER');
+
+  const user = getUser();
+  if (user) {
+    document.getElementById('userName').textContent = user.fullName?.split(' ')[0];
+    document.getElementById('userAvatar').textContent = user.fullName?.charAt(0).toUpperCase();
+  }
+
+  async function loadDashboard() {
+    const [ordersData, profileData, cartData, wishData] = await Promise.all([
+      apiCall('/orders/history?page=0&size=5'),
+      apiCall('/profile/me'),
+      apiCall('/buyer/cart'),
+      apiCall('/buyer/cart/wishlist')
+    ]);
+
+    if (ordersData && ordersData.success) {
+      document.getElementById('totalOrders').textContent = ordersData.data.totalElements;
+      const orders = ordersData.data.content;
+      document.getElementById('recentOrdersTable').innerHTML = orders.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No orders yet. <a href="marketplace.html">Start shopping!</a></td></tr>'
+        : orders.map(o => `
+          <tr>
+            <td><strong>#${o.orderNumber}</strong></td>
+            <td>${o.orderItems?.length || 0} items</td>
+            <td>${formatCurrency(o.totalAmount)}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td>${getStatusBadge(o.paymentStatus)}</td>
+            <td>${formatDate(o.createdAt)}</td>
+            <td>
+              ${o.status === 'PENDING' ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="cancelOrder(${o.id})">Cancel</button>` : ''}
+              ${o.status === 'IN_TRANSIT' ? `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="openOtpModal(${o.id})">Verify OTP</button>` : ''}
+              ${o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED' ? `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="window.location='payment.html?orderId=${o.id}'"><i class="fas fa-credit-card"></i> Pay Now</button>` : ''}
+            </td>
+          </tr>`).join('');
+    }
+
+    // Real total spent from profile (not computed from partial list)
+    if (profileData && profileData.success) {
+      document.getElementById('totalSpent').textContent = formatCurrency(profileData.data.totalSpent || 0);
+    }
+
+    if (cartData && cartData.success) {
+      document.getElementById('cartCount').textContent = cartData.data.length;
+      document.getElementById('cartBadge').textContent = cartData.data.length;
+    }
+
+    if (wishData && wishData.success) {
+      document.getElementById('wishlistCount').textContent = wishData.data.length;
+    }
+  }
+
+  async function loadCart() {
+    const data = await apiCall('/buyer/cart');
+    if (!data || !data.success) return;
+
+    const items = data.data;
+    if (items.length === 0) {
+      document.getElementById('cartContent').innerHTML = `
+        <div class="text-center py-5">
+          <div style="font-size:4rem">🛒</div>
+          <h5 class="mt-3">Your cart is empty</h5>
+          <a href="marketplace.html" class="btn-primary-green mt-3">Browse Products</a>
+        </div>`;
+      return;
+    }
+
+    const total = items.reduce((sum, i) => sum + (i.product.price * i.quantity), 0);
+    document.getElementById('cartContent').innerHTML = `
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead><tr><th>Product</th><th>Unit Price</th><th>Quantity</th><th>Total</th><th>Action</th></tr></thead>
+            <tbody>
+              ${items.map(i => `
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <span style="font-size:1.5rem">${getCategoryEmoji(i.product.category)}</span>
+                      <div>
+                        <div class="fw-bold">${i.product.name}</div>
+                        <div class="text-muted" style="font-size:0.8rem">${i.product.unitOfMeasure}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>${formatCurrency(i.product.price)}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-1" style="border:2px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content">
+                      <button onclick="updateCartQty(${i.product.id},${i.quantity - 1},${i.product.availableQuantity})"
+                        style="border:none;background:var(--soft-gray);padding:0.25rem 0.6rem;font-size:1rem;cursor:pointer;font-weight:700;color:var(--primary)">−</button>
+                      <span style="padding:0.25rem 0.5rem;font-weight:700;min-width:30px;text-align:center">${i.quantity}</span>
+                      <button onclick="updateCartQty(${i.product.id},${i.quantity + 1},${i.product.availableQuantity})"
+                        style="border:none;background:var(--soft-gray);padding:0.25rem 0.6rem;font-size:1rem;cursor:pointer;font-weight:700;color:var(--primary)">+</button>
+                    </div>
+                  </td>
+                  <td class="fw-bold" style="color:var(--primary)">${formatCurrency(i.product.price * i.quantity)}</td>
+                  <td>
+                    <button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="removeFromCart(${i.product.id})">
+                      <i class="fas fa-trash"></i> Remove
+                    </button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center p-3 border-top">
+          <div>
+            <div class="fw-bold" style="font-size:1.3rem;color:var(--primary)">Total: ${formatCurrency(total)}</div>
+            <div class="text-muted" style="font-size:0.8rem">${items.length} item(s) in cart</div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="marketplace.html" class="btn-outline-green" style="padding:0.6rem 1.2rem">
+              <i class="fas fa-plus"></i> Add More
+            </a>
+            <button class="btn-primary-green" onclick="checkout()">
+              <i class="fas fa-credit-card"></i> Proceed to Checkout
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function removeFromCart(productId) {
+    const data = await apiCall(`/buyer/cart/remove/${productId}`, 'DELETE');
+    if (data && data.success) { showToast('Removed from cart'); loadCart(); }
+  }
+
+  async function updateCartQty(productId, newQty, maxStock) {
+    if (newQty < 1) { removeFromCart(productId); return; }
+    if (newQty > maxStock) { showToast(`Only ${maxStock} available`, 'warning'); return; }
+    const data = await apiCall('/buyer/cart/add', 'POST', { productId, quantity: newQty });
+    if (data && data.success) { loadCart(); updateCartCount(); }
+  }
+
+  async function checkout() {
+    // Show address modal instead of browser prompt
+    showCheckoutModal();
+  }
+
+  function showCheckoutModal() {
+    const cartData_cache = document.getElementById('cartContent').innerHTML;
+    // Build modal dynamically
+    let modal = document.getElementById('checkoutModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'checkoutModal';
+      modal.className = 'modal fade';
+      modal.tabIndex = -1;
+      modal.innerHTML = `
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 rounded-top-4" style="background:var(--gradient);color:white">
+              <h5 class="modal-title fw-bold"><i class="fas fa-shopping-bag me-2"></i>Confirm Your Order</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label-agri">Full Delivery Address *</label>
+                  <textarea id="checkoutAddress" class="form-control-agri" rows="3"
+                    placeholder="House No, Street, Area, City, State - PIN"></textarea>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label-agri">City *</label>
+                  <input type="text" id="checkoutCity" class="form-control-agri" placeholder="City">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label-agri">State</label>
+                  <input type="text" id="checkoutState" class="form-control-agri" placeholder="State">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label-agri">PIN Code</label>
+                  <input type="text" id="checkoutPin" class="form-control-agri" placeholder="560001" maxlength="6">
+                </div>
+                <div class="col-12">
+                  <label class="form-label-agri">Order Notes (optional)</label>
+                  <input type="text" id="checkoutNotes" class="form-control-agri" placeholder="Any special instructions...">
+                </div>
+              </div>
+              <div id="checkoutCartSummary" class="mt-3 p-3 rounded-3" style="background:var(--soft-gray)">
+                <div class="text-muted text-center">Loading cart...</div>
+              </div>
+            </div>
+            <div class="modal-footer border-0 gap-2">
+              <button class="btn-outline-green" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn-primary-green" id="placeOrderBtn" onclick="placeOrderFromModal()">
+                <i class="fas fa-check me-2"></i>Place Order & Pay
+              </button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    // Load cart summary into modal
+    loadCartSummaryForModal();
+    new bootstrap.Modal(modal).show();
+  }
+
+  async function loadCartSummaryForModal() {
+    const data = await apiCall('/buyer/cart');
+    const el = document.getElementById('checkoutCartSummary');
+    if (!data || !data.success || data.data.length === 0) {
+      el.innerHTML = '<div class="text-muted text-center">Cart is empty</div>';
+      return;
+    }
+    const items = data.data;
+    const total = items.reduce((s, i) => s + i.product.price * i.quantity, 0);
+    el.innerHTML = `
+      <div class="fw-bold mb-2" style="color:var(--primary)">🛒 Cart Summary</div>
+      ${items.map(i => `
+        <div class="d-flex justify-content-between mb-1" style="font-size:0.85rem">
+          <span>${i.product.name} × ${i.quantity} ${i.product.unitOfMeasure}</span>
+          <span class="fw-bold">${formatCurrency(i.product.price * i.quantity)}</span>
+        </div>`).join('')}
+      <div class="d-flex justify-content-between pt-2 border-top mt-2">
+        <span class="fw-bold">Total</span>
+        <span class="fw-bold" style="color:var(--primary)">${formatCurrency(total)}</span>
+      </div>`;
+  }
+
+  async function placeOrderFromModal() {
+    const address = document.getElementById('checkoutAddress').value.trim();
+    const city    = document.getElementById('checkoutCity').value.trim();
+    const state   = document.getElementById('checkoutState').value.trim();
+    const pin     = document.getElementById('checkoutPin').value.trim();
+    const notes   = document.getElementById('checkoutNotes').value.trim();
+
+    if (!address || !city) {
+      showToast('Please enter delivery address and city', 'warning');
+      return;
+    }
+
+    const fullAddress = `${address}, ${city}${state ? ', ' + state : ''}${pin ? ' - ' + pin : ''}`;
+
+    const btn = document.getElementById('placeOrderBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-agri" style="width:18px;height:18px;border-width:2px;display:inline-block"></span> Placing...';
+
+    const cartData = await apiCall('/buyer/cart');
+    if (!cartData || !cartData.success || cartData.data.length === 0) {
+      showToast('Cart is empty', 'warning');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-check me-2"></i>Place Order & Pay';
+      return;
+    }
+
+    const items = cartData.data.map(i => ({ productId: i.product.id, quantity: i.quantity }));
+    const data = await apiCall('/orders/create', 'POST', {
+      deliveryAddress: fullAddress,
+      notes: notes || null,
+      items
+    });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check me-2"></i>Place Order & Pay';
+
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+      showToast('Order placed! Redirecting to payment...');
+      setTimeout(() => {
+        window.location.href = `payment.html?orderId=${data.data.id}`;
+      }, 800);
+    } else {
+      showToast(data?.message || 'Order failed', 'error');
+    }
+  }
+
+  async function initiatePayment(orderId, amount) {
+    const data = await apiCall('/payment/create', 'POST', { orderId });
+    if (!data || !data.success) { showToast('Payment initiation failed', 'error'); return; }
+
+    // Razorpay integration
+    const options = {
+      key: data.data.keyId,
+      amount: data.data.amount,
+      currency: 'INR',
+      name: 'AgriLink',
+      description: 'Fresh Farm Products',
+      order_id: data.data.razorpayOrderId,
+      handler: async (response) => {
+        const verifyData = await apiCall('/payment/verify', 'POST', {
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpayOrderId:   response.razorpay_order_id,
+          razorpaySignature: response.razorpay_signature,
+          orderId: String(orderId)
+        });
+        if (verifyData && verifyData.success) {
+          showToast('Payment successful! Invoice sent to email.');
+          loadDashboard();
+        }
+      },
+      prefill: { name: user?.fullName, email: user?.email },
+      theme: { color: '#1a6b3c' }
+    };
+
+    if (typeof Razorpay !== 'undefined') {
+      new Razorpay(options).open();
+    } else {
+      // Simulate payment for demo
+      showToast('Demo: Payment simulated successfully!');
+      await apiCall('/payment/verify', 'POST', {
+        razorpayPaymentId: 'pay_demo_' + Date.now(),
+        razorpayOrderId: data.data.razorpayOrderId,
+        orderId: orderId
+      });
+      loadDashboard();
+    }
+  }
+
+  async function cancelOrder(orderId) {
+    // Use a simple confirm instead of prompt (prompt is blocked in some browsers)
+    if (!confirm('Are you sure you want to cancel this order?')) return;
+    const data = await apiCall(`/orders/${orderId}/cancel`, 'POST', { reason: 'Buyer requested cancellation' });
+    if (data && data.success) { showToast('Order cancelled'); loadDashboard(); }
+    else showToast(data?.message || 'Cannot cancel order', 'error');
+  }
+
+  function openOtpModal(orderId) {
+    document.getElementById('otpOrderId').value = orderId;
+    document.getElementById('deliveryOtp').value = '';
+    new bootstrap.Modal(document.getElementById('otpModal')).show();
+  }
+
+  async function submitDeliveryOtp() {
+    const orderId = document.getElementById('otpOrderId').value;
+    const otp = document.getElementById('deliveryOtp').value;
+    const data = await apiCall(`/orders/${orderId}/verify-otp`, 'POST', { otp });
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('otpModal')).hide();
+      showToast('Delivery confirmed! Invoice sent to email.');
+      loadDashboard();
+    } else {
+      showToast(data?.message || 'Invalid OTP', 'error');
+    }
+  }
+
+  async function loadWishlist() {
+    const data = await apiCall('/buyer/cart/wishlist');
+    if (!data || !data.success) return;
+    const items = data.data;
+    document.getElementById('wishlistContent').innerHTML = items.length === 0
+      ? '<div class="col-12 text-center py-5"><div style="font-size:4rem">❤️</div><h5 class="mt-3">Wishlist is empty</h5></div>'
+      : items.map(i => `
+          <div class="col-md-3">
+            <div class="card-agri">
+              <div style="height:150px;background:var(--gradient-light);display:flex;align-items:center;justify-content:center;font-size:4rem">
+                ${getCategoryEmoji(i.product.category)}
+              </div>
+              <div class="card-body">
+                <h6 class="fw-bold">${i.product.name}</h6>
+                <div class="product-price">${formatCurrency(i.product.price)}</div>
+                <div class="d-flex gap-2 mt-2">
+                  <button class="btn-primary-green flex-1" style="padding:0.4rem;font-size:0.8rem" onclick="addToCart(${i.product.id})">Add to Cart</button>
+                  <button class="btn-outline-green" style="padding:0.4rem 0.6rem;font-size:0.8rem" onclick="removeWishlist(${i.product.id})">✕</button>
+                </div>
+              </div>
+            </div>
+          </div>`).join('');
+  }
+
+  async function removeWishlist(productId) {
+    await apiCall(`/buyer/cart/wishlist/remove/${productId}`, 'DELETE');
+    loadWishlist();
+  }
+
+  async function trackOrder() {
+    const orderId = document.getElementById('trackOrderId').value;
+    if (!orderId) return;
+    const data = await apiCall(`/orders/${orderId}/track`);
+    if (data && data.success) {
+      const tracking = data.data;
+      document.getElementById('trackingResult').innerHTML = `
+        <div class="tracking-timeline mt-4">
+          ${tracking.map((t, i) => `
+            <div class="tracking-item ${i === tracking.length - 1 ? 'current' : 'completed'}">
+              <div class="tracking-status">${t.status.replace('_', ' ')}</div>
+              <div class="tracking-desc">${t.description || ''}</div>
+              <div class="tracking-time">${formatDateTime(t.createdAt)}</div>
+            </div>`).join('')}
+        </div>`;
+    } else {
+      document.getElementById('trackingResult').innerHTML = '<div class="alert-agri alert-error-agri mt-3">Order not found</div>';
+    }
+  }
+
+  async function loadOrders() {
+    const data = await apiCall('/orders/history?page=0&size=20');
+    if (data && data.success) {
+      document.getElementById('ordersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No orders yet</td></tr>'
+        : data.data.content.map(o => `
+          <tr>
+            <td><strong>#${o.orderNumber}</strong></td>
+            <td>${o.farmer?.farmName || 'N/A'}</td>
+            <td>${formatCurrency(o.totalAmount)}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td>${getStatusBadge(o.paymentStatus)}</td>
+            <td>${formatDate(o.createdAt)}</td>
+            <td>
+              ${o.status === 'PENDING' ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="cancelOrder(${o.id})">Cancel</button>` : ''}
+              ${o.status === 'IN_TRANSIT' ? `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="openOtpModal(${o.id})">Verify OTP</button>` : ''}
+              ${o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED' ? `<a href="payment.html?orderId=${o.id}" class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem"><i class="fas fa-credit-card"></i> Pay Now</a>` : ''}
+              ${o.paymentStatus === 'PAID' ? `<a href="invoice.html?orderId=${o.id}" class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem"><i class="fas fa-file-pdf"></i></a>` : ''}
+              <a href="tracking.html?orderId=${o.id}" class="btn-outline-green" style="padding:0.3rem 0.6rem;font-size:0.8rem" title="Track"><i class="fas fa-map-marker-alt"></i></a>
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  function showSection(name) {
+    // Hide all sections
+    document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display = 'none');
+    // Show target section
+    const target = document.getElementById(`section-${name}`);
+    if (target) target.style.display = 'block';
+    // Update page title
+    const titles = { dashboard:'Dashboard', cart:'My Cart', wishlist:'Wishlist', orders:'My Orders', tracking:'Track Order', profile:'Profile' };
+    document.getElementById('pageTitle').textContent = titles[name] || name;
+    // Update active sidebar link — exact match to avoid partial collisions
+    document.querySelectorAll('.sidebar-link').forEach(l => {
+      l.classList.remove('active');
+      const oc = l.getAttribute('onclick') || '';
+      if (new RegExp(`showSection\\s*\\(\\s*'${name}'`).test(oc)) {
+        l.classList.add('active');
+      }
+    });
+    // Load section data
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'cart') loadCart();
+    if (name === 'wishlist') loadWishlist();
+    if (name === 'orders') loadOrders();
+    // Scroll to top of content
+    document.querySelector('.dashboard-content').scrollTop = 0;
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

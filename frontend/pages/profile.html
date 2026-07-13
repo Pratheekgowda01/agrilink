@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--soft-gray); }
+    .profile-card { background: white; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 20px var(--shadow); }
+    .avatar-circle { width: 100px; height: 100px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 800; color: white; border: 4px solid white; box-shadow: 0 4px 20px var(--shadow); cursor: pointer; position: relative; overflow: hidden; }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; color: white; font-size: 1.2rem; }
+    .avatar-circle:hover .avatar-overlay { display: flex; }
+    .stat-mini { text-align: center; padding: 1rem; background: var(--soft-gray); border-radius: 12px; }
+    .stat-mini .val { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+    .stat-mini .lbl { font-size: 0.75rem; color: var(--text-muted); }
+    .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><span class="logo-icon">🌱</span> AgriLink</a>
+    <div class="d-flex gap-2" id="navActions">
+      <a href="#" id="dashLink" class="btn-outline-green">← Dashboard</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4" style="max-width:800px">
+
+  <div id="profileContent">
+    <div class="text-center py-5"><div class="spinner-agri mx-auto mb-3"></div><p class="text-muted">Loading profile...</p></div>
+  </div>
+
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="pwdModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0 rounded-top-4" style="background:var(--gradient);color:white">
+        <h6 class="modal-title fw-bold">🔐 Change Password</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label-agri">New Password</label>
+          <input type="password" id="newPwd" class="form-control-agri" placeholder="Min 6 characters">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-agri">Confirm Password</label>
+          <input type="password" id="confirmPwd" class="form-control-agri" placeholder="Repeat password">
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn-primary-green w-100 justify-content-center" onclick="changePassword()">
+          <i class="fas fa-save me-2"></i>Update Password
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="photoInput" accept="image/*" style="display:none" onchange="uploadPhoto(this)">
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+  const role = getRole();
+
+  // Set dashboard link
+  const dashMap = { ADMIN: 'admin-dashboard.html', FARMER: 'farmer-dashboard.html', BUYER: 'buyer-dashboard.html' };
+  document.getElementById('dashLink').href = dashMap[role] || 'index.html';
+
+  let profileData = null;
+
+  async function loadProfile() {
+    const data = await apiCall('/profile/me');
+    if (!data || !data.success) return;
+    profileData = data.data;
+    renderProfile(data.data);
+  }
+
+  function renderProfile(p) {
+    const avatarContent = p.profileImageUrl
+      ? `<img src="http://localhost:8080${p.profileImageUrl}" alt="Profile">`
+      : (p.fullName || 'U').charAt(0).toUpperCase();
+
+    const roleColor = { FARMER: '#2e7d32', BUYER: '#1565c0', ADMIN: '#c62828' };
+    const roleIcon  = { FARMER: '👨‍🌾', BUYER: '🛒', ADMIN: '🔴' };
+
+    document.getElementById('profileContent').innerHTML = `
+      <!-- Profile Header -->
+      <div class="profile-card p-4 mb-4 fade-in-up">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+          <div class="avatar-circle" onclick="document.getElementById('photoInput').click()">
+            ${avatarContent}
+            <div class="avatar-overlay"><i class="fas fa-camera"></i></div>
+          </div>
+          <div class="flex-grow-1">
+            <h4 class="fw-bold mb-1">${p.fullName}</h4>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span style="background:${roleColor[p.role]}20;color:${roleColor[p.role]};padding:0.2rem 0.8rem;border-radius:50px;font-size:0.8rem;font-weight:700">
+                ${roleIcon[p.role]} ${p.role}
+              </span>
+              <span style="background:rgba(76,175,80,0.1);color:var(--primary);padding:0.2rem 0.8rem;border-radius:50px;font-size:0.8rem;font-weight:600">
+                ✓ ${p.status || 'ACTIVE'}
+              </span>
+            </div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">
+              <i class="fas fa-envelope me-1"></i>${p.email}
+              ${p.phone ? `&nbsp;&nbsp;<i class="fas fa-phone me-1"></i>${p.phone}` : ''}
+            </div>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn-outline-green" style="padding:0.4rem 1rem;font-size:0.85rem"
+              onclick="new bootstrap.Modal(document.getElementById('pwdModal')).show()">
+              <i class="fas fa-key me-1"></i>Change Password
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="row g-3 mt-3">
+          ${p.role === 'FARMER' ? `
+            <div class="col-4"><div class="stat-mini"><div class="val">₹${(p.totalEarnings || 0).toLocaleString('en-IN')}</div><div class="lbl">Total Earnings</div></div></div>
+            <div class="col-4"><div class="stat-mini"><div class="val">${p.totalOrders || 0}</div><div class="lbl">Orders Fulfilled</div></div></div>
+            <div class="col-4"><div class="stat-mini"><div class="val">${p.approvalStatus || 'N/A'}</div><div class="lbl">Account Status</div></div></div>
+          ` : p.role === 'BUYER' ? `
+            <div class="col-4"><div class="stat-mini"><div class="val">${p.totalOrders || 0}</div><div class="lbl">Total Orders</div></div></div>
+            <div class="col-4"><div class="stat-mini"><div class="val">₹${(p.totalSpent || 0).toLocaleString('en-IN')}</div><div class="lbl">Total Spent</div></div></div>
+            <div class="col-4"><div class="stat-mini"><div class="val">${p.city || '—'}</div><div class="lbl">City</div></div></div>
+          ` : `
+            <div class="col-4"><div class="stat-mini"><div class="val">Admin</div><div class="lbl">Role</div></div></div>
+          `}
+        </div>
+      </div>
+
+      <!-- Edit Form -->
+      <div class="profile-card p-4 fade-in-up">
+        <div class="section-title">Edit Profile</div>
+        <form id="profileForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label-agri">Full Name</label>
+              <input type="text" id="editName" class="form-control-agri" value="${p.fullName || ''}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-agri">Phone Number</label>
+              <input type="tel" id="editPhone" class="form-control-agri" value="${p.phone || ''}" placeholder="10-digit mobile">
+            </div>
+
+            ${p.role === 'FARMER' ? `
+              <div class="col-md-6">
+                <label class="form-label-agri">Farm Name</label>
+                <input type="text" id="editFarmName" class="form-control-agri" value="${p.farmName || ''}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-agri">Location</label>
+                <input type="text" id="editLocation" class="form-control-agri" value="${p.location || ''}">
+              </div>
+              <div class="col-12">
+                <label class="form-label-agri">Farm Description</label>
+                <textarea id="editFarmDesc" class="form-control-agri" rows="3">${p.farmDescription || ''}</textarea>
+              </div>
+            ` : p.role === 'BUYER' ? `
+              <div class="col-12">
+                <label class="form-label-agri">Default Delivery Address</label>
+                <textarea id="editAddress" class="form-control-agri" rows="2">${p.deliveryAddress || ''}</textarea>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-agri">City</label>
+                <input type="text" id="editCity" class="form-control-agri" value="${p.city || ''}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-agri">State</label>
+                <input type="text" id="editState" class="form-control-agri" value="${p.state || ''}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-agri">PIN Code</label>
+                <input type="text" id="editPin" class="form-control-agri" value="${p.pincode || ''}" maxlength="6">
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="button" class="btn-primary-green" onclick="saveProfile()">
+              <i class="fas fa-save me-2"></i>Save Changes
+            </button>
+            <button type="button" class="btn-outline-green" onclick="loadProfile()">
+              <i class="fas fa-undo me-2"></i>Reset
+            </button>
+          </div>
+        </form>
+      </div>`;
+  }
+
+  async function saveProfile() {
+    const payload = {
+      fullName: document.getElementById('editName')?.value?.trim(),
+      phone: document.getElementById('editPhone')?.value?.trim()
+    };
+
+    if (role === 'FARMER') {
+      payload.farmName = document.getElementById('editFarmName')?.value?.trim();
+      payload.location = document.getElementById('editLocation')?.value?.trim();
+      payload.farmDescription = document.getElementById('editFarmDesc')?.value?.trim();
+    } else if (role === 'BUYER') {
+      payload.deliveryAddress = document.getElementById('editAddress')?.value?.trim();
+      payload.city = document.getElementById('editCity')?.value?.trim();
+      payload.state = document.getElementById('editState')?.value?.trim();
+      payload.pincode = document.getElementById('editPin')?.value?.trim();
+    }
+
+    const data = await apiCall('/profile/update', 'PUT', payload);
+    if (data && data.success) {
+      showToast('Profile updated successfully!');
+      // Update stored user name
+      const stored = getUser();
+      if (stored && payload.fullName) {
+        stored.fullName = payload.fullName;
+        localStorage.setItem('agrilink_user', JSON.stringify(stored));
+      }
+    } else {
+      showToast(data?.message || 'Update failed', 'error');
+    }
+  }
+
+  async function uploadPhoto(input) {
+    if (!input.files[0]) return;
+    const formData = new FormData();
+    formData.append('file', input.files[0]);
+    const data = await apiCall('/profile/photo', 'POST', formData, true);
+    if (data && data.success) {
+      showToast('Profile photo updated!');
+      loadProfile();
+    } else {
+      showToast('Photo upload failed', 'error');
+    }
+  }
+
+  async function changePassword() {
+    const newPwd = document.getElementById('newPwd').value;
+    const confirmPwd = document.getElementById('confirmPwd').value;
+    if (newPwd !== confirmPwd) { showToast('Passwords do not match', 'error'); return; }
+    if (newPwd.length < 6) { showToast('Password must be at least 6 characters', 'warning'); return; }
+
+    const data = await apiCall('/profile/change-password', 'PUT', { newPassword: newPwd });
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('pwdModal')).hide();
+      showToast('Password changed successfully!');
+      document.getElementById('newPwd').value = '';
+      document.getElementById('confirmPwd').value = '';
+    } else {
+      showToast(data?.message || 'Failed to change password', 'error');
+    }
+  }
+
+  loadProfile();
+</script>
+</body>
+</html>

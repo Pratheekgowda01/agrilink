@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--soft-gray); }
+    .order-card { background: white; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 1rem; overflow: hidden; transition: var(--transition); }
+    .order-card:hover { box-shadow: 0 8px 30px var(--shadow); }
+    .order-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+    .order-body { padding: 1rem 1.5rem; }
+    .order-footer { padding: 0.8rem 1.5rem; background: var(--soft-gray); display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .timeline { position: relative; display: flex; justify-content: space-between; padding: 1rem 0; }
+    .timeline::before { content: ''; position: absolute; top: 20px; left: 10%; right: 10%; height: 3px; background: var(--border); z-index: 0; }
+    .timeline-step { display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; flex: 1; }
+    .timeline-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; border: 3px solid var(--border); background: white; }
+    .timeline-dot.done { background: var(--primary); border-color: var(--primary); color: white; }
+    .timeline-dot.active { background: var(--accent); border-color: var(--accent); color: white; animation: pulse 1.5s infinite; }
+    .timeline-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-align: center; }
+    .timeline-label.done { color: var(--primary); }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(76,175,80,0.4)} 50%{box-shadow:0 0 0 8px rgba(76,175,80,0)} }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><span class="logo-icon">🌱</span> AgriLink</a>
+    <div class="d-flex gap-2" id="navActions">
+      <a href="buyer-dashboard.html" class="btn-outline-green">Dashboard</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4" style="max-width:900px">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold" style="color:var(--primary)">📦 My Orders</h4>
+    <a href="marketplace.html" class="btn-primary-green" style="padding:0.5rem 1.2rem">
+      <i class="fas fa-store me-1"></i> Shop More
+    </a>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <button class="btn-primary-green active-tab" onclick="filterOrders('ALL', this)" style="padding:0.4rem 1rem;font-size:0.85rem">All</button>
+    <button class="btn-outline-green" onclick="filterOrders('PENDING', this)" style="padding:0.4rem 1rem;font-size:0.85rem">Pending</button>
+    <button class="btn-outline-green" onclick="filterOrders('ACCEPTED', this)" style="padding:0.4rem 1rem;font-size:0.85rem">Accepted</button>
+    <button class="btn-outline-green" onclick="filterOrders('IN_TRANSIT', this)" style="padding:0.4rem 1rem;font-size:0.85rem">In Transit</button>
+    <button class="btn-outline-green" onclick="filterOrders('DELIVERED', this)" style="padding:0.4rem 1rem;font-size:0.85rem">Delivered</button>
+    <button class="btn-outline-green" onclick="filterOrders('CANCELLED', this)" style="padding:0.4rem 1rem;font-size:0.85rem">Cancelled</button>
+  </div>
+
+  <div id="ordersContainer">
+    <div class="text-center py-5">
+      <div class="spinner-agri mx-auto mb-3"></div>
+      <p class="text-muted">Loading your orders...</p>
+    </div>
+  </div>
+
+  <div id="paginationContainer" class="mt-3"></div>
+</div>
+
+<!-- OTP Modal -->
+<div class="modal fade" id="otpModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0 rounded-top-4" style="background:var(--gradient);color:white">
+        <h6 class="modal-title fw-bold">🔐 Delivery OTP</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4 text-center">
+        <p class="text-muted small">Enter the 6-digit OTP sent to your email to confirm delivery.</p>
+        <input type="text" id="otpInput" class="form-control-agri text-center"
+          maxlength="6" placeholder="0 0 0 0 0 0"
+          style="font-size:1.8rem;letter-spacing:10px;font-weight:700">
+        <input type="hidden" id="otpOrderId">
+        <div class="mt-2">
+          <button class="btn btn-link btn-sm text-muted" onclick="resendOtp()">
+            <i class="fas fa-redo me-1"></i>Resend OTP
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn-primary-green w-100 justify-content-center" onclick="submitOtp()">
+          <i class="fas fa-check me-2"></i>Confirm Delivery
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0 rounded-top-4" style="background:linear-gradient(135deg,#f39c12,#e67e22);color:white">
+        <h6 class="modal-title fw-bold">⭐ Write a Review</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="reviewOrderId">
+
+        <!-- Product selector -->
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:0.9rem">Select Product to Review</label>
+          <select id="reviewProductSelect" class="form-select" style="border-radius:10px;border:1px solid var(--border)">
+            <option value="">-- Select a product --</option>
+          </select>
+        </div>
+
+        <!-- Star rating -->
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:0.9rem">Your Rating</label>
+          <div id="reviewStars" class="d-flex gap-1" style="font-size:2.2rem;cursor:pointer">
+            <span class="rstar" data-val="1" onclick="setReviewRating(1)" style="color:#ddd;transition:color 0.15s">★</span>
+            <span class="rstar" data-val="2" onclick="setReviewRating(2)" style="color:#ddd;transition:color 0.15s">★</span>
+            <span class="rstar" data-val="3" onclick="setReviewRating(3)" style="color:#ddd;transition:color 0.15s">★</span>
+            <span class="rstar" data-val="4" onclick="setReviewRating(4)" style="color:#ddd;transition:color 0.15s">★</span>
+            <span class="rstar" data-val="5" onclick="setReviewRating(5)" style="color:#ddd;transition:color 0.15s">★</span>
+          </div>
+          <input type="hidden" id="reviewRatingVal" value="0">
+        </div>
+
+        <!-- Comment -->
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:0.9rem">Comment <span class="text-muted fw-normal">(optional)</span></label>
+          <textarea id="reviewCommentText" class="form-control" rows="3"
+            placeholder="Share your experience with this product..."
+            style="border-radius:10px;border:1px solid var(--border);resize:none"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn-primary-green w-100 justify-content-center" style="background:linear-gradient(135deg,#f39c12,#e67e22)" onclick="submitOrderReview()">
+          <i class="fas fa-paper-plane me-2"></i>Submit Review
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  requireAuth('BUYER');
+
+  let allOrders = [];
+  let currentFilter = 'ALL';
+
+  async function loadOrders() {
+    const data = await apiCall('/orders/history?page=0&size=50');
+    if (!data || !data.success) return;
+    allOrders = data.data.content;
+    renderOrders(allOrders);
+  }
+
+  function filterOrders(status, btn) {
+    currentFilter = status;
+    document.querySelectorAll('.d-flex.gap-2.mb-4 button').forEach(b => {
+      b.className = 'btn-outline-green';
+      b.style.cssText = 'padding:0.4rem 1rem;font-size:0.85rem';
+    });
+    btn.className = 'btn-primary-green';
+    btn.style.cssText = 'padding:0.4rem 1rem;font-size:0.85rem';
+
+    const filtered = status === 'ALL' ? allOrders : allOrders.filter(o => o.status === status);
+    renderOrders(filtered);
+  }
+
+  function getStatusStep(status) {
+    const steps = ['PENDING','ACCEPTED','IN_TRANSIT','DELIVERED'];
+    return steps.indexOf(status);
+  }
+
+  function renderOrders(orders) {
+    const container = document.getElementById('ordersContainer');
+    if (orders.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-5">
+          <div style="font-size:4rem">📦</div>
+          <h5 class="mt-3 text-muted">No orders found</h5>
+          <a href="marketplace.html" class="btn-primary-green mt-3">Start Shopping</a>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = orders.map(o => {
+      const step = getStatusStep(o.status);
+      const isCancelled = o.status === 'CANCELLED';
+      const steps = [
+        { label: 'Ordered', icon: '📋' },
+        { label: 'Accepted', icon: '✅' },
+        { label: 'In Transit', icon: '🚚' },
+        { label: 'Delivered', icon: '🏠' }
+      ];
+
+      const timelineHtml = isCancelled
+        ? `<div class="text-center py-2"><span class="status-badge status-cancelled">❌ Order Cancelled</span></div>`
+        : `<div class="timeline">
+            ${steps.map((s, i) => `
+              <div class="timeline-step">
+                <div class="timeline-dot ${i < step ? 'done' : i === step ? 'active' : ''}">
+                  ${i < step ? '✓' : s.icon}
+                </div>
+                <div class="timeline-label ${i <= step ? 'done' : ''}">${s.label}</div>
+              </div>`).join('')}
+           </div>`;
+
+      return `
+        <div class="order-card fade-in-up">
+          <div class="order-header">
+            <div>
+              <span class="fw-bold" style="color:var(--primary)">#${o.orderNumber}</span>
+              <span class="text-muted ms-2" style="font-size:0.8rem">${formatDateTime(o.createdAt)}</span>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              ${getStatusBadge(o.status)}
+              ${getStatusBadge(o.paymentStatus)}
+            </div>
+          </div>
+          <div class="order-body">
+            ${timelineHtml}
+            <div class="row g-2 mt-2">
+              ${(o.orderItems || []).map(item => `
+                <div class="col-12">
+                  <div class="d-flex justify-content-between align-items-center py-1" style="border-bottom:1px solid var(--border)">
+                    <div class="d-flex align-items-center gap-2">
+                      <span style="font-size:1.2rem">📦</span>
+                      <div>
+                        <div style="font-size:0.9rem;font-weight:600">${item.productName}</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted)">Qty: ${item.quantity} ${item.productUnit || ''}</div>
+                      </div>
+                    </div>
+                    <span style="font-weight:700;color:var(--primary)">${formatCurrency(item.totalPrice)}</span>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="d-flex justify-content-between mt-3">
+              <div>
+                <div style="font-size:0.8rem;color:var(--text-muted)">
+                  <i class="fas fa-map-marker-alt me-1"></i>${o.deliveryAddress}
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">
+                  <i class="fas fa-store me-1"></i>Farmer: ${o.farmer?.farmName || 'N/A'}
+                </div>
+              </div>
+              <div class="text-end">
+                <div style="font-size:0.8rem;color:var(--text-muted)">Total Amount</div>
+                <div style="font-size:1.2rem;font-weight:800;color:var(--primary)">${formatCurrency(o.totalAmount)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="order-footer">
+            <div style="font-size:0.8rem;color:var(--text-muted)">
+              ${o.paymentId ? `<i class="fas fa-check-circle text-success me-1"></i>Payment ID: ${o.paymentId.substring(0,20)}...` : ''}
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              ${o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED'
+                ? `<a href="payment.html?orderId=${o.id}" class="btn-primary-green" style="padding:0.35rem 0.9rem;font-size:0.8rem">
+                     <i class="fas fa-credit-card me-1"></i>Pay Now
+                   </a>` : ''}
+              ${o.status === 'IN_TRANSIT'
+                ? `<button class="btn-primary-green" style="padding:0.35rem 0.9rem;font-size:0.8rem" onclick="openOtpModal(${o.id})">
+                     <i class="fas fa-key me-1"></i>Enter OTP
+                   </button>` : ''}
+              ${o.status === 'PENDING'
+                ? `<button class="btn-outline-green" style="padding:0.35rem 0.9rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="cancelOrder(${o.id})">
+                     <i class="fas fa-times me-1"></i>Cancel
+                   </button>` : ''}
+              ${o.paymentStatus === 'PAID'
+                ? `<button class="btn-outline-green" style="padding:0.35rem 0.9rem;font-size:0.8rem" onclick="window.location='invoice.html?orderId=${o.id}'">
+                     <i class="fas fa-file-pdf me-1"></i>Invoice
+                   </button>` : ''}
+              ${o.status === 'DELIVERED'
+                ? `<button class="btn-outline-green" style="padding:0.35rem 0.9rem;font-size:0.8rem;border-color:#ffc107;color:#b8860b" onclick="openReviewModal(${o.id})">
+                     <i class="fas fa-star me-1"></i>Review
+                   </button>` : ''}
+              <button class="btn-outline-green" style="padding:0.35rem 0.9rem;font-size:0.8rem" onclick="viewTracking(${o.id})">
+                <i class="fas fa-map-marker-alt me-1"></i>Track
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function cancelOrder(orderId) {
+    if (!confirm('Cancel this order?')) return;
+    const data = await apiCall(`/orders/${orderId}/cancel`, 'POST', { reason: 'Buyer requested cancellation' });
+    if (data && data.success) { showToast('Order cancelled'); loadOrders(); }
+    else showToast(data?.message || 'Cannot cancel', 'error');
+  }
+
+  function openOtpModal(orderId) {
+    document.getElementById('otpOrderId').value = orderId;
+    document.getElementById('otpInput').value = '';
+    new bootstrap.Modal(document.getElementById('otpModal')).show();
+  }
+
+  async function submitOtp() {
+    const orderId = document.getElementById('otpOrderId').value;
+    const otp = document.getElementById('otpInput').value.trim();
+    if (otp.length !== 6) { showToast('Enter 6-digit OTP', 'warning'); return; }
+
+    const data = await apiCall(`/orders/${orderId}/verify-otp`, 'POST', { otp });
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('otpModal')).hide();
+      showToast('Delivery confirmed! Invoice sent to email.');
+      loadOrders();
+    } else {
+      showToast(data?.message || 'Invalid OTP', 'error');
+    }
+  }
+
+  async function resendOtp() {
+    const orderId = document.getElementById('otpOrderId').value;
+    if (!orderId) return;
+    // Re-trigger OTP generation by calling the resend endpoint
+    const data = await apiCall(`/orders/${orderId}/resend-otp`, 'POST');
+    if (data && data.success) {
+      showToast('New OTP sent to your registered email');
+    } else {
+      // Fallback: inform user to contact support
+      showToast('Could not resend OTP automatically. Please contact support or wait for the current OTP to expire.', 'warning');
+    }
+  }
+
+  async function downloadInvoice(orderId) {
+    const data = await apiCall(`/payment/invoice/${orderId}`);
+    if (data && data.success && data.data.pdfUrl) {
+      window.open(`http://localhost:8080${data.data.pdfUrl}`, '_blank');
+    } else {
+      showToast('Invoice is being generated. Check your email.', 'info');
+    }
+  }
+
+  async function viewTracking(orderId) {
+    window.location.href = `tracking.html?orderId=${orderId}`;
+  }
+
+  // ===== REVIEW =====
+  let reviewRating = 0;
+
+  function openReviewModal(orderId) {
+    reviewRating = 0;
+    document.getElementById('reviewOrderId').value = orderId;
+    document.getElementById('reviewRatingVal').value = 0;
+    document.getElementById('reviewCommentText').value = '';
+    document.querySelectorAll('.rstar').forEach(s => s.style.color = '#ddd');
+
+    // Get order items from already-loaded allOrders array
+    const order = allOrders.find(o => o.id === orderId);
+    const items = order?.orderItems || [];
+
+    const select = document.getElementById('reviewProductSelect');
+    select.innerHTML = '<option value="">-- Select a product --</option>' +
+      items.map(item =>
+        `<option value="${item.product?.id || ''}">${item.productName}</option>`
+      ).join('');
+
+    new bootstrap.Modal(document.getElementById('reviewModal')).show();
+  }
+
+  function setReviewRating(val) {
+    reviewRating = val;
+    document.getElementById('reviewRatingVal').value = val;
+    document.querySelectorAll('.rstar').forEach(s => {
+      s.style.color = parseInt(s.dataset.val) <= val ? '#ffc107' : '#ddd';
+    });
+  }
+
+  async function submitOrderReview() {
+    const orderId  = document.getElementById('reviewOrderId').value;
+    const productId = document.getElementById('reviewProductSelect').value;
+    const rating   = reviewRating;
+    const comment  = document.getElementById('reviewCommentText').value.trim();
+
+    if (!productId) { showToast('Please select a product', 'warning'); return; }
+    if (!rating || rating < 1) { showToast('Please select a star rating', 'warning'); return; }
+
+    const data = await apiCall('/reviews/add', 'POST', {
+      productId: productId,
+      orderId: orderId,
+      rating: rating,
+      comment: comment
+    });
+
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
+      showToast('Review submitted! Thank you.', 'success');
+    } else {
+      showToast(data?.message || 'Failed to submit review', 'error');
+    }
+  }
+
+  loadOrders();
+</script>
+</body>
+</html>

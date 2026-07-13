@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--gradient); min-height: 100vh; display: flex; align-items: center; padding: 2rem 0; }
+    .auth-card { background: white; border-radius: 24px; padding: 2.5rem; box-shadow: 0 30px 80px rgba(0,0,0,0.3); width: 100%; max-width: 500px; margin: auto; }
+    .role-card { border: 2px solid var(--border); border-radius: 12px; padding: 1.2rem; cursor: pointer; transition: var(--transition); text-align: center; }
+    .role-card:hover, .role-card.selected { border-color: var(--primary); background: rgba(26,107,60,0.05); }
+    .role-card.selected { border-width: 2px; }
+    .role-card .role-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="auth-card fade-in-up">
+    <div class="text-center mb-4">
+      <div style="font-size:2rem;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">🌱 AgriLink</div>
+      <p class="text-muted mt-1">Create your account</p>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <!-- Role Selection -->
+    <div class="mb-4">
+      <label class="form-label-agri mb-2">I want to join as:</label>
+      <div class="row g-3">
+        <div class="col-6">
+          <div class="role-card" id="farmerCard" onclick="selectRole('FARMER')">
+            <div class="role-icon">👨‍🌾</div>
+            <div class="fw-bold">Farmer</div>
+            <div class="text-muted" style="font-size:0.8rem">Sell my produce</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="role-card" id="buyerCard" onclick="selectRole('BUYER')">
+            <div class="role-icon">🛒</div>
+            <div class="fw-bold">Buyer</div>
+            <div class="text-muted" style="font-size:0.8rem">Buy fresh produce</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form id="registerForm">
+      <input type="hidden" id="selectedRole" value="">
+
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label-agri">Full Name</label>
+          <input type="text" id="fullName" class="form-control-agri" placeholder="Your full name" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label-agri">Email Address</label>
+          <input type="email" id="email" class="form-control-agri" placeholder="you@example.com" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label-agri">Phone Number</label>
+          <input type="tel" id="phone" class="form-control-agri" placeholder="10-digit mobile number" maxlength="10">
+        </div>
+        <div class="col-12">
+          <label class="form-label-agri">Password</label>
+          <input type="password" id="password" class="form-control-agri" placeholder="At least 6 characters" required>
+          <div id="passwordStrength" class="mt-1" style="font-size:0.8rem"></div>
+        </div>
+        <div class="col-12">
+          <label class="form-label-agri">Confirm Password</label>
+          <input type="password" id="confirmPassword" class="form-control-agri" placeholder="Repeat your password" required>
+        </div>
+      </div>
+
+      <div class="mt-3 mb-3">
+        <label class="d-flex align-items-start gap-2" style="cursor:pointer;font-size:0.85rem">
+          <input type="checkbox" id="terms" style="margin-top:3px" required>
+          <span>I agree to the <a href="#" style="color:var(--primary)">Terms of Service</a> and <a href="#" style="color:var(--primary)">Privacy Policy</a></span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn-primary-green w-100 justify-content-center" id="registerBtn">
+        <i class="fas fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div style="display:flex;align-items:center;gap:1rem;margin:1.5rem 0;color:var(--text-muted);font-size:0.85rem">
+      <div style="flex:1;height:1px;background:var(--border)"></div>or<div style="flex:1;height:1px;background:var(--border)"></div>
+    </div>
+
+    <div class="text-center">
+      <p class="text-muted mb-0">Already have an account?
+        <a href="login.html" style="color:var(--primary);font-weight:700">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  // Pre-select role from URL
+  const urlRole = new URLSearchParams(window.location.search).get('role');
+  if (urlRole) selectRole(urlRole);
+
+  function selectRole(role) {
+    document.getElementById('selectedRole').value = role;
+    document.getElementById('farmerCard').classList.toggle('selected', role === 'FARMER');
+    document.getElementById('buyerCard').classList.toggle('selected', role === 'BUYER');
+  }
+
+  // Password strength indicator
+  document.getElementById('password').addEventListener('input', function() {
+    const val = this.value;
+    const el = document.getElementById('passwordStrength');
+    let strength = 0;
+    if (val.length >= 6) strength++;
+    if (val.length >= 10) strength++;
+    if (/[A-Z]/.test(val)) strength++;
+    if (/\d/.test(val)) strength++;
+    if (/[^A-Za-z0-9]/.test(val)) strength++;
+    const labels = ['', 'Very Weak', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+    const colors = ['', '#f44336', '#ff9800', '#ffc107', '#4caf50', '#2e7d32'];
+    el.innerHTML = val ? `<span style="color:${colors[strength]}">● ${labels[strength]}</span>` : '';
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const role = document.getElementById('selectedRole').value;
+    if (!role) { showToast('Please select your role (Farmer or Buyer)', 'warning'); return; }
+
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirmPassword').value;
+    if (password !== confirm) { showToast('Passwords do not match', 'error'); return; }
+    if (password.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+
+    const btn = document.getElementById('registerBtn');
+    btn.innerHTML = '<span class="spinner-agri" style="width:20px;height:20px;border-width:2px"></span> Creating account...';
+    btn.disabled = true;
+
+    const payload = {
+      fullName: document.getElementById('fullName').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      password,
+      role
+    };
+    // Only include phone if filled
+    const phone = document.getElementById('phone').value.trim();
+    if (phone) payload.phone = phone;
+
+    const data = await apiCall('/auth/register', 'POST', payload);
+
+    btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+    btn.disabled = false;
+
+    if (data && data.success) {
+      saveAuth(data.data);
+      showToast('Account created successfully!');
+      setTimeout(() => {
+        if (role === 'FARMER') window.location.href = 'farmer-dashboard.html';
+        else window.location.href = 'buyer-dashboard.html';
+      }, 1000);
+    } else {
+      // Show field-level errors if present
+      let errorMsg = data?.message || 'Registration failed';
+      if (data?.data && typeof data.data === 'object') {
+        const fields = Object.entries(data.data).map(([k, v]) => `<b>${k}:</b> ${v}`).join('<br>');
+        errorMsg = fields || errorMsg;
+      }
+      document.getElementById('alertBox').innerHTML =
+        `<div class="alert-agri alert-error-agri mb-3">${errorMsg}</div>`;
+    }
+  });
+</script>
+</body>
+</html>

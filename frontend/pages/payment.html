@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+  <style>
+    body { background: var(--soft-gray); }
+    .payment-card { background: white; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 30px var(--shadow); }
+    .order-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .order-item:last-child { border-bottom: none; }
+    .step-indicator { display: flex; align-items: center; gap: 0; margin-bottom: 2rem; }
+    .step { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+    .step.done .step-num { background: var(--primary); color: white; }
+    .step.active .step-num { background: var(--accent); color: white; }
+    .step.pending .step-num { background: var(--border); color: var(--text-muted); }
+    .step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; }
+    .step-line.done { background: var(--primary); }
+    .payment-method-card { border: 2px solid var(--border); border-radius: 12px; padding: 1rem; cursor: pointer; transition: var(--transition); }
+    .payment-method-card:hover, .payment-method-card.selected { border-color: var(--primary); background: rgba(26,107,60,0.04); }
+    .payment-method-card.selected { border-width: 2px; }
+    .success-animation { animation: successPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    @keyframes successPop { 0%{transform:scale(0);opacity:0} 100%{transform:scale(1);opacity:1} }
+    .shimmer-line { height: 16px; border-radius: 8px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><span class="logo-icon">🌱</span> AgriLink</a>
+    <div class="d-flex align-items-center gap-3">
+      <span class="text-muted" style="font-size:0.9rem">🔒 Secure Checkout</span>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4" style="max-width:1000px">
+
+  <!-- STEP INDICATOR -->
+  <div class="step-indicator mb-4">
+    <div class="step done"><div class="step-num">✓</div><span>Cart</span></div>
+    <div class="step-line done"></div>
+    <div class="step done"><div class="step-num">✓</div><span>Address</span></div>
+    <div class="step-line done"></div>
+    <div class="step active"><div class="step-num">3</div><span>Payment</span></div>
+    <div class="step-line"></div>
+    <div class="step pending"><div class="step-num">4</div><span>Confirmation</span></div>
+  </div>
+
+  <div id="loadingState" class="text-center py-5">
+    <div class="spinner-agri mx-auto mb-3"></div>
+    <p class="text-muted">Loading order details...</p>
+  </div>
+
+  <div id="paymentContent" style="display:none">
+    <div class="row g-4">
+
+      <!-- LEFT: Payment Methods -->
+      <div class="col-lg-7">
+        <div class="payment-card p-4 mb-4">
+          <h5 class="fw-bold mb-4" style="color:var(--primary)">
+            <i class="fas fa-credit-card me-2"></i>Choose Payment Method
+          </h5>
+
+          <!-- Razorpay (UPI / Cards / NetBanking) -->
+          <div class="payment-method-card selected mb-3" id="razorpayMethod" onclick="selectMethod('razorpay')">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:44px;height:44px;background:linear-gradient(135deg,#072654,#3395FF);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                <span style="color:white;font-weight:800;font-size:0.75rem">RPay</span>
+              </div>
+              <div class="flex-grow-1">
+                <div class="fw-bold">Razorpay</div>
+                <div class="text-muted" style="font-size:0.8rem">UPI • Cards • Net Banking • Wallets</div>
+              </div>
+              <div id="razorpayCheck" style="color:var(--primary);font-size:1.2rem">✓</div>
+            </div>
+            <div class="mt-2 d-flex gap-2 flex-wrap">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/200px-UPI-Logo-vector.svg.png" height="20" alt="UPI">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/200px-Mastercard-logo.svg.png" height="20" alt="Mastercard">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/200px-Visa_Inc._logo.svg.png" height="20" alt="Visa">
+              <span style="font-size:0.75rem;color:var(--text-muted);align-self:center">+50 more</span>
+            </div>
+            <!-- Test mode notice -->
+            <div id="testModeNotice" class="mt-2 p-2 rounded-2" style="background:#fff8e1;border:1px solid #ffe082;font-size:0.75rem;color:#795548;display:none">
+              ⚠️ <strong>Demo Mode:</strong> Live UPI/Card payments require real Razorpay API keys. A simulated payment will be processed instead.
+            </div>
+          </div>
+
+          <!-- COD -->
+          <div class="payment-method-card mb-3" id="codMethod" onclick="selectMethod('cod')">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:44px;height:44px;background:linear-gradient(135deg,#f39c12,#e67e22);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem">💵</div>
+              <div class="flex-grow-1">
+                <div class="fw-bold">Cash on Delivery</div>
+                <div class="text-muted" style="font-size:0.8rem">Pay when your order arrives</div>
+              </div>
+              <div id="codCheck" style="color:transparent;font-size:1.2rem">✓</div>
+            </div>
+          </div>
+
+          <!-- Security badges -->
+          <div class="d-flex gap-3 mt-3 p-3 rounded-3" style="background:var(--soft-gray)">
+            <div class="text-center flex-fill">
+              <div style="font-size:1.3rem">🔒</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">256-bit SSL</div>
+            </div>
+            <div class="text-center flex-fill">
+              <div style="font-size:1.3rem">🛡️</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">PCI DSS</div>
+            </div>
+            <div class="text-center flex-fill">
+              <div style="font-size:1.3rem">✅</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">Verified</div>
+            </div>
+            <div class="text-center flex-fill">
+              <div style="font-size:1.3rem">↩️</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">Easy Refund</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delivery Address -->
+        <div class="payment-card p-4">
+          <h6 class="fw-bold mb-3" style="color:var(--primary)">
+            <i class="fas fa-map-marker-alt me-2"></i>Delivery Address
+          </h6>
+          <div id="deliveryAddress" class="text-muted" style="font-size:0.9rem">Loading...</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Order Summary -->
+      <div class="col-lg-5">
+        <div class="payment-card p-4" style="position:sticky;top:80px">
+          <h5 class="fw-bold mb-3" style="color:var(--primary)">
+            <i class="fas fa-receipt me-2"></i>Order Summary
+          </h5>
+          <div class="text-muted mb-2" style="font-size:0.8rem">
+            Order <strong id="orderNumberDisplay">#---</strong>
+          </div>
+
+          <!-- Items -->
+          <div id="orderItemsList"></div>
+
+          <!-- Totals -->
+          <div class="mt-3 pt-3 border-top">
+            <div class="d-flex justify-content-between mb-2" style="font-size:0.9rem">
+              <span class="text-muted">Subtotal</span>
+              <span id="subtotalDisplay">₹0</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2" style="font-size:0.9rem">
+              <span class="text-muted">Delivery</span>
+              <span style="color:var(--primary);font-weight:600">FREE</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2" style="font-size:0.9rem">
+              <span class="text-muted">Tax (5%)</span>
+              <span id="taxDisplay">₹0</span>
+            </div>
+            <div class="d-flex justify-content-between pt-2 border-top">
+              <span class="fw-bold" style="font-size:1.1rem">Total</span>
+              <span class="fw-bold" style="font-size:1.3rem;color:var(--primary)" id="totalDisplay">₹0</span>
+            </div>
+          </div>
+
+          <!-- Pay Button -->
+          <button id="payBtn" class="btn-primary-green w-100 justify-content-center mt-4"
+            style="padding:0.9rem;font-size:1rem;font-weight:700" onclick="initiatePayment()">
+            <i class="fas fa-lock me-2"></i>Pay Securely
+          </button>
+
+          <div class="text-center mt-2" style="font-size:0.75rem;color:var(--text-muted)">
+            By proceeding, you agree to AgriLink's Terms & Conditions
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SUCCESS STATE -->
+  <div id="successState" style="display:none">
+    <div class="payment-card p-5 text-center" style="max-width:550px;margin:auto">
+      <div class="success-animation" style="font-size:5rem;margin-bottom:1rem">✅</div>
+      <h3 class="fw-bold" style="color:var(--primary)">Payment Successful!</h3>
+      <p class="text-muted mt-2">Your order has been confirmed. Invoice sent to your email.</p>
+
+      <div class="p-3 rounded-3 mt-3 mb-4" style="background:var(--soft-gray)">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Order Number</span>
+          <strong id="successOrderNum">#---</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Payment ID</span>
+          <strong id="successPaymentId" style="font-size:0.8rem">---</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Amount Paid</span>
+          <strong style="color:var(--primary)" id="successAmount">₹0</strong>
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a href="buyer-dashboard.html" class="btn-primary-green">
+          <i class="fas fa-box me-2"></i>Track Order
+        </a>
+        <button onclick="downloadInvoice()" class="btn-outline-green">
+          <i class="fas fa-download me-2"></i>Download Invoice
+        </button>
+        <a href="marketplace.html" class="btn-outline-green">
+          <i class="fas fa-store me-2"></i>Continue Shopping
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAILURE STATE -->
+  <div id="failureState" style="display:none">
+    <div class="payment-card p-5 text-center" style="max-width:500px;margin:auto">
+      <div style="font-size:5rem;margin-bottom:1rem">❌</div>
+      <h3 class="fw-bold text-danger">Payment Failed</h3>
+      <p class="text-muted mt-2" id="failureReason">Your payment could not be processed.</p>
+      <div class="d-flex gap-3 justify-content-center mt-4 flex-wrap">
+        <button onclick="retryPayment()" class="btn-primary-green">
+          <i class="fas fa-redo me-2"></i>Retry Payment
+        </button>
+        <a href="buyer-dashboard.html" class="btn-outline-green">Go to Dashboard</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+  requireAuth('BUYER');
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const ORDER_ID = urlParams.get('orderId');
+  let currentOrder = null;
+  let paymentSession = null;
+  let selectedMethod = 'razorpay';
+  let successPaymentId = null;
+
+  if (!ORDER_ID) {
+    window.location.href = 'buyer-dashboard.html';
+  }
+
+  // ===== LOAD ORDER =====
+  async function loadOrder() {
+    // Use the dedicated single-order endpoint instead of fetching all orders
+    const data = await apiCall(`/orders/${ORDER_ID}`);
+    if (!data || !data.success) {
+      showToast('Failed to load order', 'error');
+      setTimeout(() => window.location.href = 'buyer-dashboard.html', 1500);
+      return;
+    }
+    const order = data.data;
+    if (order.paymentStatus === 'PAID') {
+      // Already paid — show success with the actual charged amount (pre-tax stored value + 5%)
+      showSuccess(order.orderNumber, order.paymentId || 'N/A', order.totalAmount * 1.05);
+      return;
+    }
+    currentOrder = order;
+    renderOrderSummary(order);
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('paymentContent').style.display = 'block';
+  }
+
+  function renderOrderSummary(order) {
+    document.getElementById('orderNumberDisplay').textContent = '#' + order.orderNumber;
+    document.getElementById('deliveryAddress').innerHTML =
+      `<i class="fas fa-map-marker-alt me-1" style="color:var(--primary)"></i>${order.deliveryAddress}`;
+
+    const subtotal = order.totalAmount;
+    const tax = subtotal * 0.05;
+    const total = subtotal + tax;
+
+    document.getElementById('subtotalDisplay').textContent = formatCurrency(subtotal);
+    document.getElementById('taxDisplay').textContent = formatCurrency(tax);
+    document.getElementById('totalDisplay').textContent = formatCurrency(total);
+
+    // Update pay button
+    document.getElementById('payBtn').innerHTML =
+      `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(total)} Securely`;
+
+    // Render items
+    const items = order.orderItems || [];
+    document.getElementById('orderItemsList').innerHTML = items.length === 0
+      ? '<div class="text-muted text-center py-3">Loading items...</div>'
+      : items.map(item => `
+          <div class="order-item">
+            <div style="width:40px;height:40px;background:var(--gradient-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">
+              📦
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-bold" style="font-size:0.9rem">${item.productName || 'Product'}</div>
+              <div class="text-muted" style="font-size:0.8rem">Qty: ${item.quantity} ${item.productUnit || ''}</div>
+            </div>
+            <div class="fw-bold" style="color:var(--primary)">${formatCurrency(item.totalPrice)}</div>
+          </div>`).join('');
+  }
+
+  // ===== SELECT PAYMENT METHOD =====
+  function selectMethod(method) {
+    selectedMethod = method;
+    document.getElementById('razorpayMethod').classList.toggle('selected', method === 'razorpay');
+    document.getElementById('codMethod').classList.toggle('selected', method === 'cod');
+    document.getElementById('razorpayCheck').style.color = method === 'razorpay' ? 'var(--primary)' : 'transparent';
+    document.getElementById('codCheck').style.color = method === 'cod' ? 'var(--primary)' : 'transparent';
+
+    const btn = document.getElementById('payBtn');
+    if (method === 'cod') {
+      btn.innerHTML = '<i class="fas fa-check me-2"></i>Confirm Cash on Delivery';
+    } else {
+      const total = currentOrder ? currentOrder.totalAmount * 1.05 : 0;
+      btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(total)} Securely`;
+    }
+  }
+
+  // ===== INITIATE PAYMENT =====
+  async function initiatePayment() {
+    if (!currentOrder) return;
+
+    const btn = document.getElementById('payBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-agri" style="width:20px;height:20px;border-width:2px;display:inline-block"></span> Processing...';
+
+    if (selectedMethod === 'cod') {
+      await processCOD();
+      return;
+    }
+
+    // Razorpay flow
+    const data = await apiCall('/payment/create', 'POST', { orderId: ORDER_ID });
+    if (!data || !data.success) {
+      showToast(data?.message || 'Failed to create payment session', 'error');
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(currentOrder.totalAmount * 1.05)} Securely`;
+      return;
+    }
+
+    paymentSession = data.data;
+    openRazorpay(data.data);
+  }
+
+  // ===== OPEN RAZORPAY CHECKOUT =====
+  function openRazorpay(session) {
+    const user = getUser();
+    const btn = document.getElementById('payBtn');
+
+    // Detect demo/test mode — key starts with 'rzp_test_' or is a placeholder
+    const isTestMode = !session.keyId || session.keyId.startsWith('your_') || session.keyId === 'rzp_test_placeholder';
+    if (isTestMode) {
+      document.getElementById('testModeNotice').style.display = 'block';
+      // In demo mode, skip Razorpay entirely and simulate
+      simulatePayment(session);
+      return;
+    }
+
+    const options = {
+      key: session.keyId,
+      amount: Math.round(currentOrder.totalAmount * 1.05 * 100), // with tax, in paise
+      currency: 'INR',
+      name: 'AgriLink',
+      description: session.description,
+      order_id: session.razorpayOrderId,
+      image: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🌱</text></svg>',
+      prefill: {
+        name: session.buyerName || user?.fullName,
+        email: session.buyerEmail || user?.email,
+        contact: session.buyerPhone || ''
+      },
+      notes: {
+        order_number: session.orderNumber,
+        platform: 'AgriLink'
+      },
+      theme: {
+        color: '#1a6b3c',
+        backdrop_color: 'rgba(0,0,0,0.6)'
+      },
+      modal: {
+        ondismiss: () => {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(currentOrder.totalAmount * 1.05)} Securely`;
+          showToast('Payment cancelled', 'warning');
+        }
+      },
+      handler: async (response) => {
+        // Payment successful on Razorpay side
+        await verifyPayment(response);
+      }
+    };
+
+    try {
+      const rzp = new Razorpay(options);
+      rzp.on('payment.failed', async (response) => {
+        // UPI/card failure from Razorpay — record it and show failure screen
+        await handlePaymentFailure(response.error);
+      });
+      rzp.open();
+    } catch (e) {
+      // Razorpay SDK not available — fall back to demo simulation
+      document.getElementById('testModeNotice').style.display = 'block';
+      simulatePayment(session);
+    }
+  }
+
+  // ===== VERIFY PAYMENT =====
+  async function verifyPayment(razorpayResponse) {
+    const btn = document.getElementById('payBtn');
+    btn.innerHTML = '<span class="spinner-agri" style="width:20px;height:20px;border-width:2px;display:inline-block"></span> Verifying...';
+
+    const data = await apiCall('/payment/verify', 'POST', {
+      razorpayPaymentId: razorpayResponse.razorpay_payment_id,
+      razorpayOrderId:   razorpayResponse.razorpay_order_id,
+      razorpaySignature: razorpayResponse.razorpay_signature,
+      orderId: ORDER_ID
+    });
+
+    if (data && data.success) {
+      successPaymentId = data.data.paymentId;
+      // data.data.amount is the pre-tax order total; add 5% tax for the final charged amount
+      showSuccess(data.data.orderNumber, data.data.paymentId, data.data.amount * 1.05);
+    } else {
+      showToast(data?.message || 'Verification failed', 'error');
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(currentOrder.totalAmount * 1.05)} Securely`;
+    }
+  }
+
+  // ===== HANDLE FAILURE =====
+  async function handlePaymentFailure(error) {
+    await apiCall('/payment/failure', 'POST', {
+      orderId: ORDER_ID,
+      razorpayOrderId: paymentSession?.razorpayOrderId || '',
+      reason: error?.description || 'Payment failed'
+    });
+
+    document.getElementById('paymentContent').style.display = 'none';
+    document.getElementById('failureReason').textContent =
+      error?.description || 'Your payment could not be processed. Please try again.';
+    document.getElementById('failureState').style.display = 'block';
+  }
+
+  // ===== COD =====
+  async function processCOD() {
+    const data = await apiCall('/payment/verify', 'POST', {
+      razorpayPaymentId: 'COD_' + Date.now(),
+      razorpayOrderId:   'COD_ORDER_' + ORDER_ID,
+      razorpaySignature: 'COD_SKIP_VERIFY',
+      orderId: String(ORDER_ID)
+    });
+    const btn = document.getElementById('payBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check me-2"></i>Confirm Cash on Delivery';
+    if (data && data.success) {
+      // COD: no tax charged online, show pre-tax amount
+      showSuccess(currentOrder.orderNumber, 'Cash on Delivery', currentOrder.totalAmount);
+    } else {
+      showToast(data?.message || 'Failed to confirm COD order', 'error');
+    }
+  }
+
+  // ===== DEMO/SIMULATE (when Razorpay SDK not available) =====
+  async function simulatePayment(session) {
+    const btn = document.getElementById('payBtn');
+    btn.innerHTML = '<span class="spinner-agri" style="width:20px;height:20px;border-width:2px;display:inline-block"></span> Processing Demo Payment...';
+
+    await new Promise(r => setTimeout(r, 1500)); // simulate delay
+
+    const data = await apiCall('/payment/verify', 'POST', {
+      razorpayPaymentId: 'pay_DEMO_' + Date.now(),
+      razorpayOrderId: session.razorpayOrderId,
+      razorpaySignature: '',
+      orderId: ORDER_ID
+    });
+
+    if (data && data.success) {
+      successPaymentId = 'pay_DEMO_' + Date.now();
+      // Demo payment: pre-tax total + 5% tax
+      showSuccess(session.orderNumber, successPaymentId, currentOrder.totalAmount * 1.05);
+    } else {
+      showToast(data?.message || 'Demo payment failed', 'error');
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(currentOrder.totalAmount * 1.05)} Securely`;
+    }
+  }
+
+  // ===== SHOW SUCCESS =====
+  // amount should be the FINAL charged amount (already includes tax if applicable)
+  function showSuccess(orderNumber, paymentId, amount) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('paymentContent').style.display = 'none';
+    document.getElementById('failureState').style.display = 'none';
+    document.getElementById('successState').style.display = 'block';
+
+    document.getElementById('successOrderNum').textContent = '#' + orderNumber;
+    document.getElementById('successPaymentId').textContent = paymentId;
+    document.getElementById('successAmount').textContent = formatCurrency(amount);
+
+    // Update step indicator
+    document.querySelectorAll('.step')[3].classList.remove('pending');
+    document.querySelectorAll('.step')[3].classList.add('done');
+    document.querySelectorAll('.step')[3].querySelector('.step-num').textContent = '✓';
+    document.querySelectorAll('.step-line')[2].classList.add('done');
+
+    showToast('Payment successful! Invoice sent to your email.', 'success');
+  }
+
+  // ===== RETRY =====
+  function retryPayment() {
+    document.getElementById('failureState').style.display = 'none';
+    document.getElementById('paymentContent').style.display = 'block';
+    const btn = document.getElementById('payBtn');
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-lock me-2"></i>Pay ${formatCurrency(currentOrder?.totalAmount * 1.05 || 0)} Securely`;
+  }
+
+  // ===== DOWNLOAD INVOICE =====
+  async function downloadInvoice() {
+    const data = await apiCall(`/payment/invoice/${ORDER_ID}`);
+    if (data && data.success && data.data.pdfUrl) {
+      window.open(`http://localhost:8080${data.data.pdfUrl}`, '_blank');
+    } else {
+      showToast('Invoice is being generated. Please check your email.', 'info');
+    }
+  }
+
+  loadOrder();
+</script>
+</body>
+</html>

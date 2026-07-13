@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farmer Dashboard - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span style="font-size:2rem">🌱</span>
+    <div>
+      <div class="brand-text">AgriLink</div>
+      <div class="brand-sub">Farmer Portal</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-title">Main</div>
+    <a href="#" class="sidebar-link active" onclick="showSection('dashboard');return false;">
+      <span class="icon"><i class="fas fa-tachometer-alt"></i></span> Dashboard
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('products');return false;">
+      <span class="icon"><i class="fas fa-box"></i></span> My Products
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('addProduct');return false;">
+      <span class="icon"><i class="fas fa-plus-circle"></i></span> Add Product
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('orders');return false;">
+      <span class="icon"><i class="fas fa-shopping-bag"></i></span> Orders
+      <span class="badge-count" id="pendingOrdersBadge">0</span>
+    </a>
+    <div class="sidebar-section-title">Analytics</div>
+    <a href="#" class="sidebar-link" onclick="showSection('analytics');return false;">
+      <span class="icon"><i class="fas fa-chart-line"></i></span> Analytics
+    </a>
+    <div class="sidebar-section-title">Account</div>
+    <a href="profile.html" class="sidebar-link" onclick="">
+      <span class="icon"><i class="fas fa-user"></i></span> Profile
+    </a>
+    <a href="index.html" class="sidebar-link">
+      <span class="icon"><i class="fas fa-store"></i></span> Marketplace
+    </a>
+    <a href="#" class="sidebar-link" onclick="logout()" style="color:rgba(255,100,100,0.9)">
+      <span class="icon"><i class="fas fa-sign-out-alt"></i></span> Logout
+    </a>
+  </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="dashboard-main">
+  <!-- HEADER -->
+  <div class="dashboard-header">
+    <div class="d-flex align-items-center gap-3">
+      <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <h4 id="pageTitle">Dashboard</h4>
+    </div>
+    <div class="header-actions">
+      <span style="font-size:1.2rem;cursor:pointer" title="Notifications">🔔</span>
+      <div class="header-avatar" id="userAvatar">F</div>
+      <span id="userName" style="font-weight:600;font-size:0.9rem"></span>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+
+    <!-- DASHBOARD SECTION -->
+    <div id="section-dashboard">
+      <!-- Stats Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-1">
+            <div class="stat-icon" style="background:rgba(26,107,60,0.1)">💰</div>
+            <div class="stat-value" id="totalEarnings">₹0</div>
+            <div class="stat-label">Total Earnings</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-2">
+            <div class="stat-icon" style="background:rgba(33,150,243,0.1)">📦</div>
+            <div class="stat-value" id="totalOrders">0</div>
+            <div class="stat-label">Total Orders</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-3">
+            <div class="stat-icon" style="background:rgba(76,175,80,0.1)">🌿</div>
+            <div class="stat-value" id="totalProducts">0</div>
+            <div class="stat-label">Active Products</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card fade-in-up delay-4">
+            <div class="stat-icon" style="background:rgba(255,152,0,0.1)">⭐</div>
+            <div class="stat-value" id="avgRating">0.0</div>
+            <div class="stat-label">Avg Rating</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="chart-card">
+            <div class="chart-title">Monthly Revenue (Last 12 Months)</div>
+            <canvas id="revenueChart" height="100"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="chart-card">
+            <div class="chart-title">Product Popularity</div>
+            <canvas id="productChart" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="chart-card">
+        <div class="chart-title">Recent Orders</div>
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr>
+                <th>Order #</th><th>Buyer</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="recentOrdersTable">
+              <tr><td colspan="6" class="text-center py-4 text-muted">Loading orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS SECTION -->
+    <div id="section-products" style="display:none">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="fw-bold">My Products</h5>
+        <button class="btn-primary-green" onclick="showSection('addProduct')">
+          <i class="fas fa-plus"></i> Add Product
+        </button>
+      </div>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Rating</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="productsTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading products...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD PRODUCT SECTION -->
+    <div id="section-addProduct" style="display:none">
+      <div class="chart-card" style="max-width:700px">
+        <div class="chart-title">Add New Product</div>
+        <form id="addProductForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label-agri">Product Name *</label>
+              <input type="text" id="pName" class="form-control-agri" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-agri">Category *</label>
+              <select id="pCategory" class="form-control-agri" required>
+                <option value="">Select category</option>
+                <option value="FRUIT">🍎 Fruit</option>
+                <option value="VEGETABLE">🥦 Vegetable</option>
+                <option value="GRAIN">🌾 Grain</option>
+                <option value="SEED">🌱 Seed</option>
+                <option value="ORGANIC">🌿 Organic</option>
+                <option value="DAIRY">🥛 Dairy</option>
+                <option value="SPICE">🌶️ Spice</option>
+                <option value="OTHER">📦 Other</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Price (₹) *</label>
+              <input type="number" id="pPrice" class="form-control-agri" min="0.01" step="0.01" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Unit of Measure *</label>
+              <select id="pUnit" class="form-control-agri" required>
+                <option value="kg">kg</option>
+                <option value="gram">gram</option>
+                <option value="dozen">dozen</option>
+                <option value="piece">piece</option>
+                <option value="bunch">bunch</option>
+                <option value="litre">litre</option>
+                <option value="quintal">quintal</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Available Quantity *</label>
+              <input type="number" id="pQuantity" class="form-control-agri" min="0" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label-agri">Description</label>
+              <textarea id="pDescription" class="form-control-agri" rows="3" placeholder="Describe your product..."></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label-agri">Product Images (Max 5)</label>
+              <input type="file" id="pImages" class="form-control-agri" multiple accept="image/*">
+              <div class="text-muted mt-1" style="font-size:0.8rem">Upload up to 5 images. First image will be the primary.</div>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn-primary-green" id="addProductBtn">
+              <i class="fas fa-plus"></i> Add Product
+            </button>
+            <button type="button" class="btn-outline-green" onclick="showSection('products')">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ORDERS SECTION -->
+    <div id="section-orders" style="display:none">
+      <h5 class="fw-bold mb-4">Manage Orders</h5>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Order #</th><th>Buyer</th><th>Items</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="ordersTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS SECTION -->
+    <div id="section-analytics" style="display:none">
+      <h5 class="fw-bold mb-4">Sales Analytics</h5>
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="chart-card">
+            <div class="chart-title">Revenue Trend (12 Months)</div>
+            <canvas id="analyticsRevenueChart" height="120"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="chart-card">
+            <div class="chart-title">Sales by Category</div>
+            <canvas id="categoryChart" height="250"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE SECTION -->
+    <div id="section-profile" style="display:none">
+      <div class="chart-card" style="max-width:600px">
+        <div class="chart-title">My Profile</div>
+        <div id="profileContent">Loading...</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ===== EDIT PRODUCT MODAL ===== -->
+<div class="modal fade" id="editProductModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0 rounded-top-4" style="background:var(--gradient);color:white">
+        <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>Edit Product</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form id="editProductForm">
+          <input type="hidden" id="editProductId">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label-agri">Product Name *</label>
+              <input type="text" id="editName" class="form-control-agri" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-agri">Category *</label>
+              <select id="editCategory" class="form-control-agri" required>
+                <option value="FRUIT">🍎 Fruit</option>
+                <option value="VEGETABLE">🥦 Vegetable</option>
+                <option value="GRAIN">🌾 Grain</option>
+                <option value="SEED">🌱 Seed</option>
+                <option value="ORGANIC">🌿 Organic</option>
+                <option value="DAIRY">🥛 Dairy</option>
+                <option value="SPICE">🌶️ Spice</option>
+                <option value="OTHER">📦 Other</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Price (₹) *</label>
+              <div class="input-group">
+                <span style="background:var(--soft-gray);border:2px solid var(--border);border-right:none;padding:0.6rem 0.8rem;border-radius:10px 0 0 10px;font-weight:600;color:var(--primary)">₹</span>
+                <input type="number" id="editPrice" class="form-control-agri" min="0.01" step="0.01" required style="border-radius:0 10px 10px 0;border-left:none">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Unit of Measure *</label>
+              <select id="editUnit" class="form-control-agri" required>
+                <option value="kg">kg</option>
+                <option value="gram">gram</option>
+                <option value="dozen">dozen</option>
+                <option value="piece">piece</option>
+                <option value="bunch">bunch</option>
+                <option value="litre">litre</option>
+                <option value="quintal">quintal</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label-agri">Available Quantity *</label>
+              <input type="number" id="editQuantity" class="form-control-agri" min="0" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label-agri">Description</label>
+              <textarea id="editDescription" class="form-control-agri" rows="3" placeholder="Describe your product..."></textarea>
+            </div>
+          </div>
+          <!-- Live Preview -->
+          <div class="mt-3 p-3 rounded-3" style="background:var(--soft-gray);border:1px solid var(--border)">
+            <div class="d-flex align-items-center gap-3">
+              <span id="editPreviewEmoji" style="font-size:2.5rem">📦</span>
+              <div>
+                <div class="fw-bold" id="editPreviewName">Product Name</div>
+                <div style="color:var(--primary);font-weight:700" id="editPreviewPrice">₹0</div>
+                <div class="text-muted" style="font-size:0.8rem" id="editPreviewStock">Stock: 0</div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 gap-2">
+        <button type="button" class="btn-outline-green" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn-primary-green" id="saveEditBtn" onclick="saveEditProduct()">
+          <i class="fas fa-save"></i> Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script src="../assets/js/charts.js"></script>
+<script>
+  requireAuth('FARMER');
+
+  const user = getUser();
+  if (user) {
+    document.getElementById('userName').textContent = user.fullName?.split(' ')[0];
+    document.getElementById('userAvatar').textContent = user.fullName?.charAt(0).toUpperCase();
+  }
+
+  let analyticsData = null;
+
+  async function loadDashboard() {
+    const data = await apiCall('/analytics/farmer');
+    if (data && data.success) {
+      analyticsData = data.data;
+      document.getElementById('totalEarnings').textContent = formatCurrency(data.data.totalEarnings || 0);
+      document.getElementById('totalOrders').textContent = data.data.totalOrders || 0;
+      document.getElementById('totalProducts').textContent = data.data.totalProducts || 0;
+
+      // Calculate avg rating from productStats
+      const stats = data.data.productStats || [];
+      if (stats.length > 0) {
+        const avg = stats.reduce((s, p) => s + (p.rating || 0), 0) / stats.length;
+        document.getElementById('avgRating').textContent = avg.toFixed(1);
+      } else {
+        document.getElementById('avgRating').textContent = '0.0';
+      }
+
+      const months = data.data.monthlyRevenue.map(m => m.month);
+      const revenues = data.data.monthlyRevenue.map(m => m.revenue);
+      renderRevenueChart('revenueChart', months, revenues);
+
+      if (stats.length > 0) {
+        renderDoughnutChart('productChart', stats.map(p => p.name), stats.map(p => p.sold));
+      }
+    }
+    loadRecentOrders();
+  }
+
+  async function loadRecentOrders() {
+    const data = await apiCall('/orders/farmer-orders?page=0&size=5');
+    if (data && data.success) {
+      const orders = data.data.content;
+      const pending = orders.filter(o => o.status === 'PENDING').length;
+      document.getElementById('pendingOrdersBadge').textContent = pending;
+
+      document.getElementById('recentOrdersTable').innerHTML = orders.length === 0
+        ? '<tr><td colspan="6" class="text-center py-4 text-muted">No orders yet</td></tr>'
+        : orders.map(o => `
+          <tr>
+            <td><strong>#${o.orderNumber}</strong></td>
+            <td>${o.buyer?.user?.fullName || 'N/A'}</td>
+            <td>${formatCurrency(o.totalAmount)}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td>${formatDate(o.createdAt)}</td>
+            <td>
+              ${o.status === 'PENDING' ? `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="acceptOrder(${o.id})">Accept</button>` : ''}
+              ${o.status === 'ACCEPTED' ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="dispatchOrder(${o.id})">Dispatch</button>` : ''}
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  // Store products data for safe modal access (avoids inline onclick escaping bugs)
+  let farmerProductsCache = {};
+
+  async function loadProducts() {
+    const data = await apiCall('/products/my-products');
+    if (data && data.success) {
+      farmerProductsCache = {};
+      data.data.forEach(p => { farmerProductsCache[p.id] = p; });
+
+      document.getElementById('productsTable').innerHTML = data.data.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No products yet. Add your first product!</td></tr>'
+        : data.data.map(p => `
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="product-thumb-placeholder">${getCategoryEmoji(p.category)}</div>
+                <div>
+                  <div class="fw-bold">${p.name}</div>
+                  <div class="text-muted" style="font-size:0.75rem">${p.description ? p.description.substring(0,40)+'...' : ''}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge-category">${p.category === 'ORGANIC' ? 'Leafy' : p.category}</span></td>
+            <td class="fw-bold" style="color:var(--primary)">${formatCurrency(p.price)}/${p.unitOfMeasure}</td>
+            <td><span style="font-weight:600;color:${p.availableQuantity > 10 ? '#2e7d32' : p.availableQuantity > 0 ? '#e65100' : '#c62828'}">${p.availableQuantity} ${p.unitOfMeasure}</span></td>
+            <td>${getStatusBadge(p.status)}</td>
+            <td><span class="stars">${'★'.repeat(Math.round(p.averageRating || 0))}</span> ${(p.averageRating || 0).toFixed(1)}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button class="btn-primary-green" style="padding:0.3rem 0.7rem;font-size:0.8rem" onclick="openEditModal(${p.id})">
+                  <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="btn-outline-green" style="padding:0.3rem 0.7rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="deleteProduct(${p.id})">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  // ===== EDIT PRODUCT MODAL — uses cache, no inline data passing =====
+  function openEditModal(id) {
+    const p = farmerProductsCache[id];
+    if (!p) { showToast('Product not found', 'error'); return; }
+
+    document.getElementById('editProductId').value = id;
+    document.getElementById('editName').value = p.name || '';
+    document.getElementById('editCategory').value = p.category || '';
+    document.getElementById('editPrice').value = p.price || '';
+    document.getElementById('editUnit').value = p.unitOfMeasure || '';
+    document.getElementById('editQuantity').value = p.availableQuantity || 0;
+    document.getElementById('editDescription').value = p.description || '';
+    updateEditPreview();
+    new bootstrap.Modal(document.getElementById('editProductModal')).show();
+  }
+
+  function updateEditPreview() {
+    const name = document.getElementById('editName').value || 'Product Name';
+    const price = parseFloat(document.getElementById('editPrice').value) || 0;
+    const qty = document.getElementById('editQuantity').value || 0;
+    const unit = document.getElementById('editUnit').value || '';
+    const cat = document.getElementById('editCategory').value || 'OTHER';
+    document.getElementById('editPreviewName').textContent = name;
+    document.getElementById('editPreviewPrice').textContent = `₹${price.toFixed(2)} / ${unit}`;
+    document.getElementById('editPreviewStock').textContent = `Stock: ${qty} ${unit}`;
+    document.getElementById('editPreviewEmoji').textContent = getCategoryEmoji(cat);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    ['editName','editPrice','editUnit','editQuantity','editCategory'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener('input', updateEditPreview); el.addEventListener('change', updateEditPreview); }
+    });
+  });
+
+  async function saveEditProduct() {
+    const id = document.getElementById('editProductId').value;
+    const btn = document.getElementById('saveEditBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+    const payload = {
+      name: document.getElementById('editName').value,
+      category: document.getElementById('editCategory').value,
+      description: document.getElementById('editDescription').value,
+      price: parseFloat(document.getElementById('editPrice').value),
+      unitOfMeasure: document.getElementById('editUnit').value,
+      availableQuantity: parseInt(document.getElementById('editQuantity').value)
+    };
+
+    const data = await apiCall(`/products/update/${id}`, 'PUT', payload);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+
+    if (data && data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide();
+      showToast('Product updated successfully!');
+      loadProducts();
+    } else {
+      showToast(data?.message || 'Update failed', 'error');
+    }
+  }
+
+  async function acceptOrder(orderId) {
+    const data = await apiCall(`/orders/${orderId}/status`, 'PUT', { status: 'ACCEPTED' });
+    if (data && data.success) { showToast('Order accepted!'); loadRecentOrders(); }
+  }
+
+  async function dispatchOrder(orderId) {
+    const data = await apiCall(`/orders/${orderId}/status`, 'PUT', { status: 'IN_TRANSIT' });
+    if (data && data.success) { showToast('Order dispatched! OTP sent to buyer.'); loadRecentOrders(); }
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    const data = await apiCall(`/products/delete/${id}`, 'DELETE');
+    if (data && data.success) { showToast('Product deleted'); loadProducts(); }
+  }
+
+  document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('addProductBtn');
+    btn.disabled = true;
+    btn.innerHTML = 'Adding...';
+
+    const formData = new FormData();
+    const product = {
+      name: document.getElementById('pName').value,
+      category: document.getElementById('pCategory').value,
+      description: document.getElementById('pDescription').value,
+      price: parseFloat(document.getElementById('pPrice').value),
+      unitOfMeasure: document.getElementById('pUnit').value,
+      availableQuantity: parseInt(document.getElementById('pQuantity').value)
+    };
+    formData.append('product', new Blob([JSON.stringify(product)], { type: 'application/json' }));
+
+    const images = document.getElementById('pImages').files;
+    for (let i = 0; i < Math.min(images.length, 5); i++) {
+      formData.append('images', images[i]);
+    }
+
+    const data = await apiCall('/products/add', 'POST', formData, true);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-plus"></i> Add Product';
+
+    if (data && data.success) {
+      showToast('Product added successfully!');
+      document.getElementById('addProductForm').reset();
+      showSection('products');
+    } else {
+      showToast(data?.message || 'Failed to add product', 'error');
+    }
+  });
+
+  function showSection(name) {
+    document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display = 'none');
+    const target = document.getElementById(`section-${name}`);
+    if (target) target.style.display = 'block';
+
+    // Update active sidebar link — match exact section name as a whole word
+    document.querySelectorAll('.sidebar-link').forEach(l => {
+      l.classList.remove('active');
+      const oc = l.getAttribute('onclick') || '';
+      // Use a regex so 'orders' doesn't match 'recentOrders', etc.
+      if (new RegExp(`showSection\\s*\\(\\s*'${name}'`).test(oc)) {
+        l.classList.add('active');
+      }
+    });
+
+    const titles = { dashboard:'Dashboard', products:'My Products', addProduct:'Add Product', orders:'Orders', analytics:'Analytics', profile:'Profile' };
+    document.getElementById('pageTitle').textContent = titles[name] || name;
+
+    if (name === 'products') loadProducts();
+    if (name === 'orders') loadAllOrders();
+    if (name === 'analytics') loadAnalyticsCharts();
+  }
+
+  async function loadAllOrders() {
+    const data = await apiCall('/orders/farmer-orders?page=0&size=20');
+    if (data && data.success) {
+      document.getElementById('ordersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No orders</td></tr>'
+        : data.data.content.map(o => `
+          <tr>
+            <td><strong>#${o.orderNumber}</strong></td>
+            <td>${o.buyer?.user?.fullName || 'N/A'}</td>
+            <td>${o.orderItems?.length || 0} items</td>
+            <td>${formatCurrency(o.totalAmount)}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td>${formatDate(o.createdAt)}</td>
+            <td>
+              ${o.status === 'PENDING' ? `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="acceptOrder(${o.id})">Accept</button>` : ''}
+              ${o.status === 'ACCEPTED' ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="dispatchOrder(${o.id})">Dispatch</button>` : ''}
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  function loadAnalyticsCharts() {
+    if (!analyticsData) {
+      showToast('Analytics data is still loading. Please try again shortly.', 'info');
+      return;
+    }
+    const months = analyticsData.monthlyRevenue.map(m => m.month);
+    const revenues = analyticsData.monthlyRevenue.map(m => m.revenue);
+    renderRevenueChart('analyticsRevenueChart', months, revenues);
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

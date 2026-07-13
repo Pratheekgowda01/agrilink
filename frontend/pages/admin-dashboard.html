@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - AgriLink</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <link href="../assets/css/animations.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span style="font-size:2rem">🌱</span>
+    <div>
+      <div class="brand-text">AgriLink</div>
+      <div class="brand-sub">Admin Panel</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-title">Overview</div>
+    <a href="#" class="sidebar-link active" onclick="showSection('dashboard')">
+      <span class="icon"><i class="fas fa-tachometer-alt"></i></span> Dashboard
+    </a>
+    <div class="sidebar-section-title">Management</div>
+    <a href="#" class="sidebar-link" onclick="showSection('farmers')">
+      <span class="icon"><i class="fas fa-user-tie"></i></span> Farmer Approvals
+      <span class="badge-count" id="pendingFarmersBadge">0</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('users')">
+      <span class="icon"><i class="fas fa-users"></i></span> Users
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('products')">
+      <span class="icon"><i class="fas fa-box"></i></span> Products
+    </a>
+    <a href="#" class="sidebar-link" onclick="showSection('orders')">
+      <span class="icon"><i class="fas fa-shopping-bag"></i></span> Orders
+    </a>
+    <div class="sidebar-section-title">Analytics</div>
+    <a href="#" class="sidebar-link" onclick="showSection('analytics')">
+      <span class="icon"><i class="fas fa-chart-bar"></i></span> Analytics
+    </a>
+    <div class="sidebar-section-title">Account</div>
+    <a href="#" class="sidebar-link" onclick="logout()" style="color:rgba(255,100,100,0.9)">
+      <span class="icon"><i class="fas fa-sign-out-alt"></i></span> Logout
+    </a>
+  </nav>
+</aside>
+
+<main class="dashboard-main">
+  <div class="dashboard-header">
+    <div class="d-flex align-items-center gap-3">
+      <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <h4 id="pageTitle">Admin Dashboard</h4>
+    </div>
+    <div class="header-actions">
+      <span style="font-size:1.2rem;cursor:pointer">🔔</span>
+      <div class="header-avatar" style="background:linear-gradient(135deg,#e74c3c,#c0392b)">A</div>
+      <span style="font-weight:600;font-size:0.9rem">Admin</span>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+
+    <!-- DASHBOARD -->
+    <div id="section-dashboard">
+      <div class="row g-3 mb-4">
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-1">
+            <div class="stat-icon" style="background:rgba(26,107,60,0.1)">👥</div>
+            <div class="stat-value" id="totalUsers">0</div>
+            <div class="stat-label">Total Users</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-2">
+            <div class="stat-icon" style="background:rgba(33,150,243,0.1)">👨‍🌾</div>
+            <div class="stat-value" id="totalFarmers">0</div>
+            <div class="stat-label">Farmers</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-3">
+            <div class="stat-icon" style="background:rgba(76,175,80,0.1)">🛒</div>
+            <div class="stat-value" id="totalBuyers">0</div>
+            <div class="stat-label">Buyers</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-4">
+            <div class="stat-icon" style="background:rgba(255,152,0,0.1)">📦</div>
+            <div class="stat-value" id="totalProducts">0</div>
+            <div class="stat-label">Products</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-5">
+            <div class="stat-icon" style="background:rgba(156,39,176,0.1)">🛍️</div>
+            <div class="stat-value" id="totalOrders">0</div>
+            <div class="stat-label">Orders</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="stat-card fade-in-up delay-6">
+            <div class="stat-icon" style="background:rgba(244,67,54,0.1)">⏳</div>
+            <div class="stat-value" id="pendingFarmers">0</div>
+            <div class="stat-label">Pending Approvals</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW: Earnings row -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="stat-card fade-in-up" style="border-left:4px solid #1a6b3c">
+            <div class="stat-icon" style="background:rgba(26,107,60,0.1)">💰</div>
+            <div class="stat-value" id="totalEarnings" style="color:#1a6b3c">₹0</div>
+            <div class="stat-label">Total Confirmed Revenue (Delivered Orders)</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="stat-card fade-in-up" style="border-left:4px solid #2d9e5f">
+            <div class="stat-icon" style="background:rgba(45,158,95,0.1)">✅</div>
+            <div class="stat-value" id="deliveredOrders">0</div>
+            <div class="stat-label">Delivered Orders (OTP Verified)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="chart-card">
+            <div class="chart-title">Platform Revenue (24 Months)</div>
+            <canvas id="adminRevenueChart" height="100"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="chart-card">
+            <div class="chart-title">User Distribution</div>
+            <canvas id="userDistChart" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Farmer Approvals -->
+      <div class="chart-card">
+        <div class="chart-title">Pending Farmer Approvals</div>
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Farmer</th><th>Farm Name</th><th>Location</th><th>Registered</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="pendingFarmersTable">
+              <tr><td colspan="5" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FARMERS -->
+    <div id="section-farmers" style="display:none">
+      <h5 class="fw-bold mb-4">Farmer Approvals</h5>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Farmer</th><th>Farm Name</th><th>Location</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="farmersTable">
+              <tr><td colspan="6" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div id="section-users" style="display:none">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="fw-bold">User Management</h5>
+        <div class="d-flex gap-2">
+          <input type="text" id="userSearch" class="form-control-agri" placeholder="Search users..." style="width:250px" oninput="searchUsers()">
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="usersTable">
+              <tr><td colspan="6" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="section-products" style="display:none">
+      <h5 class="fw-bold mb-4">Product Monitoring</h5>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Product</th><th>Farmer</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="adminProductsTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="section-orders" style="display:none">
+      <h5 class="fw-bold mb-4">All Orders</h5>
+      <div class="chart-card">
+        <div class="table-responsive">
+          <table class="table-agri">
+            <thead>
+              <tr><th>Order #</th><th>Buyer</th><th>Farmer</th><th>Amount</th><th>Status</th><th>Payment</th><th>Date</th></tr>
+            </thead>
+            <tbody id="adminOrdersTable">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="section-analytics" style="display:none">
+      <h5 class="fw-bold mb-4">Platform Analytics</h5>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="chart-card">
+            <div class="chart-title">Monthly Revenue Trend</div>
+            <canvas id="analyticsChart" height="120"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="chart-card">
+            <div class="chart-title">Order Status Distribution</div>
+            <canvas id="orderStatusChart" height="250"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script src="../assets/js/charts.js"></script>
+<script>
+  requireAuth('ADMIN');
+
+  let analyticsData = null;
+
+  async function loadDashboard() {
+    const stats = await apiCall('/admin/dashboard');
+    if (stats && stats.success) {
+      const d = stats.data;
+      document.getElementById('totalUsers').textContent = d.totalUsers || 0;
+      document.getElementById('totalFarmers').textContent = d.totalFarmers || 0;
+      document.getElementById('totalBuyers').textContent = d.totalBuyers || 0;
+      document.getElementById('totalProducts').textContent = d.totalProducts || 0;
+      document.getElementById('totalOrders').textContent = d.totalOrders || 0;
+      document.getElementById('pendingFarmers').textContent = d.pendingFarmers || 0;
+      document.getElementById('pendingFarmersBadge').textContent = d.pendingFarmers || 0;
+      // Earnings — confirmed only after OTP delivery verification
+      document.getElementById('totalEarnings').textContent = '₹' + (d.totalEarnings || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('deliveredOrders').textContent = d.deliveredOrders || 0;
+    }
+
+    const analytics = await apiCall('/analytics/admin');
+    if (analytics && analytics.success) {
+      analyticsData = analytics.data;
+      const months = analytics.data.monthlyRevenue.map(m => m.month);
+      const revenues = analytics.data.monthlyRevenue.map(m => m.revenue);
+      renderRevenueChart('adminRevenueChart', months, revenues);
+
+      renderDoughnutChart('userDistChart',
+        ['Farmers', 'Buyers'],
+        [analytics.data.totalFarmers, analytics.data.totalBuyers]
+      );
+    }
+
+    loadPendingFarmers();
+  }
+
+  async function loadPendingFarmers() {
+    const data = await apiCall('/admin/farmers/pending?page=0&size=5');
+    if (data && data.success) {
+      document.getElementById('pendingFarmersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="5" class="text-center py-4 text-muted">No pending approvals</td></tr>'
+        : data.data.content.map(f => `
+          <tr>
+            <td><strong>${f.user?.fullName}</strong><br><small class="text-muted">${f.user?.email}</small></td>
+            <td>${f.farmName}</td>
+            <td>${f.location}</td>
+            <td>${formatDate(f.createdAt)}</td>
+            <td>
+              <button class="btn-primary-green me-1" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="approveFarmer(${f.id})">✓ Approve</button>
+              <button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="rejectFarmer(${f.id})">✗ Reject</button>
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  async function approveFarmer(id) {
+    const data = await apiCall(`/admin/farmers/${id}/approve`, 'PUT');
+    if (data && data.success) { showToast('Farmer approved!'); loadDashboard(); }
+  }
+
+  async function rejectFarmer(id) {
+    const reason = prompt('Rejection reason:');
+    if (!reason) return;
+    const data = await apiCall(`/admin/farmers/${id}/reject`, 'PUT', { reason });
+    if (data && data.success) { showToast('Farmer rejected'); loadDashboard(); }
+  }
+
+  async function loadAllFarmers() {
+    const data = await apiCall('/admin/farmers/pending?page=0&size=50');
+    if (data && data.success) {
+      document.getElementById('farmersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="6" class="text-center py-4 text-muted">No pending farmers</td></tr>'
+        : data.data.content.map(f => `
+          <tr>
+            <td><strong>${f.user?.fullName}</strong></td>
+            <td>${f.farmName}</td>
+            <td>${f.location}</td>
+            <td>${getStatusBadge(f.approvalStatus)}</td>
+            <td>${formatDate(f.createdAt)}</td>
+            <td>
+              <button class="btn-primary-green me-1" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="approveFarmer(${f.id})">Approve</button>
+              <button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="rejectFarmer(${f.id})">Reject</button>
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  async function loadUsers(query = '') {
+    const endpoint = query ? `/admin/users?query=${encodeURIComponent(query)}` : '/admin/users?page=0&size=20';
+    const data = await apiCall(endpoint);
+    if (data && data.success) {
+      document.getElementById('usersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="6" class="text-center py-4 text-muted">No users found</td></tr>'
+        : data.data.content.map(u => `
+          <tr>
+            <td><strong>${u.fullName}</strong></td>
+            <td>${u.email}</td>
+            <td><span class="badge-category">${u.role}</span></td>
+            <td>${getStatusBadge(u.status)}</td>
+            <td>${formatDate(u.createdAt)}</td>
+            <td>
+              ${u.status === 'ACTIVE'
+                ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="suspendUser(${u.id})">Suspend</button>`
+                : `<button class="btn-primary-green" style="padding:0.3rem 0.8rem;font-size:0.8rem" onclick="activateUser(${u.id})">Activate</button>`}
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  let searchTimeout;
+  function searchUsers() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => loadUsers(document.getElementById('userSearch').value), 400);
+  }
+
+  async function suspendUser(id) {
+    if (!confirm('Suspend this user?')) return;
+    const data = await apiCall(`/admin/users/${id}/suspend`, 'PUT');
+    if (data && data.success) { showToast('User suspended'); loadUsers(); }
+  }
+
+  async function activateUser(id) {
+    const data = await apiCall(`/admin/users/${id}/activate`, 'PUT');
+    if (data && data.success) { showToast('User activated'); loadUsers(); }
+  }
+
+  async function loadAdminProducts() {
+    const data = await apiCall('/admin/products?page=0&size=20');
+    if (data && data.success) {
+      document.getElementById('adminProductsTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No products</td></tr>'
+        : data.data.content.map(p => `
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span style="font-size:1.5rem">${getCategoryEmoji(p.category)}</span>
+                <strong>${p.name}</strong>
+              </div>
+            </td>
+            <td>${p.farmer?.farmName || 'N/A'}</td>
+            <td><span class="badge-category">${p.category}</span></td>
+            <td>${formatCurrency(p.price)}</td>
+            <td>${p.availableQuantity}</td>
+            <td>${getStatusBadge(p.status)}</td>
+            <td>
+              ${p.status === 'ACTIVE' ? `<button class="btn-outline-green" style="padding:0.3rem 0.8rem;font-size:0.8rem;border-color:#f44336;color:#f44336" onclick="suspendProduct(${p.id})">Suspend</button>` : ''}
+            </td>
+          </tr>`).join('');
+    }
+  }
+
+  async function suspendProduct(id) {
+    if (!confirm('Suspend this product?')) return;
+    const data = await apiCall(`/admin/products/${id}/suspend`, 'PUT');
+    if (data && data.success) { showToast('Product suspended'); loadAdminProducts(); }
+  }
+
+  async function loadAdminOrders() {
+    const data = await apiCall('/admin/orders?page=0&size=20');
+    if (data && data.success) {
+      document.getElementById('adminOrdersTable').innerHTML = data.data.content.length === 0
+        ? '<tr><td colspan="7" class="text-center py-4 text-muted">No orders</td></tr>'
+        : data.data.content.map(o => `
+          <tr>
+            <td><strong>#${o.orderNumber}</strong></td>
+            <td>${o.buyer?.user?.fullName || 'N/A'}</td>
+            <td>${o.farmer?.farmName || 'N/A'}</td>
+            <td>${formatCurrency(o.totalAmount)}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td>${getStatusBadge(o.paymentStatus)}</td>
+            <td>${formatDate(o.createdAt)}</td>
+          </tr>`).join('');
+    }
+  }
+
+  function loadAnalyticsCharts() {
+    if (!analyticsData) return;
+    const months = analyticsData.monthlyRevenue.map(m => m.month);
+    const revenues = analyticsData.monthlyRevenue.map(m => m.revenue);
+    renderRevenueChart('analyticsChart', months, revenues);
+
+    renderDoughnutChart('orderStatusChart',
+      ['Pending', 'Delivered', 'Cancelled'],
+      [analyticsData.pendingOrders, analyticsData.deliveredOrders, 0]
+    );
+  }
+
+  function showSection(name) {
+    document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display = 'none');
+    document.getElementById(`section-${name}`).style.display = 'block';
+    document.getElementById('pageTitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    if (name === 'farmers') loadAllFarmers();
+    if (name === 'users') loadUsers();
+    if (name === 'products') loadAdminProducts();
+    if (name === 'orders') loadAdminOrders();
+    if (name === 'analytics') loadAnalyticsCharts();
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>
